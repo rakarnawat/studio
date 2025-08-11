@@ -1,3 +1,6 @@
+
+'use client';
+
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,9 +10,16 @@ import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
+import { useSearchParams } from "next/navigation";
 
 export default function IncomePage() {
-    const incomeTransactions = transactions.filter(t => t.type === 'income');
+    const searchParams = useSearchParams();
+    const query = searchParams.get('query') || '';
+
+    const incomeTransactions = transactions
+        .filter(t => t.type === 'income')
+        .filter(t => t.description.toLowerCase().includes(query.toLowerCase()) || 
+                     t.category.name.toLowerCase().includes(query.toLowerCase()));
 
     return (
         <div className="flex flex-col gap-8">

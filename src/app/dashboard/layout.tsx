@@ -1,19 +1,12 @@
+
 import Link from "next/link";
 import {
   Bell,
   PanelLeft,
-  Search,
   Waves,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -27,6 +20,7 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DashboardNav } from "@/components/dashboard-nav";
 import { UserNav } from "@/components/user-nav";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { SearchBar } from "@/components/search-bar";
 
 export default function DashboardLayout({
   children,
@@ -99,14 +93,7 @@ export default function DashboardLayout({
                 </nav>
               </SheetContent>
             </Sheet>
-            <div className="relative ml-auto flex-1 md:grow-0">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                type="search"
-                placeholder="Search..."
-                className="w-full rounded-lg bg-background pl-8 md:w-[200px] lg:w-[336px]"
-              />
-            </div>
+            <SearchBar placeholder="Search transactions..." />
             <UserNav />
           </header>
           <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
