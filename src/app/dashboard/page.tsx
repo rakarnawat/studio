@@ -31,6 +31,7 @@ import {
   ChartConfig,
 } from "@/components/ui/chart";
 import { PieChart, Pie, Cell } from "recharts";
+import { format } from "date-fns";
 
 const totalIncome = transactions
   .filter((t) => t.type === 'income')
@@ -144,7 +145,7 @@ export default function Dashboard() {
                     <TableCell>
                       <div className="font-medium">{transaction.description}</div>
                       <div className="text-sm text-muted-foreground">
-                        {new Date(transaction.date).toLocaleDateString()}
+                        {format(new Date(transaction.date), "PPP")}
                       </div>
                     </TableCell>
                     <TableCell>

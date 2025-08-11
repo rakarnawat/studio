@@ -2,10 +2,11 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { transactions, friends, cards, categories } from "@/lib/data";
+import { transactions } from "@/lib/data";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { format } from "date-fns";
 
 export default function ExpensesPage() {
     const expenseTransactions = transactions.filter(t => t.type === 'expense');
@@ -48,7 +49,7 @@ export default function ExpensesPage() {
                                         <Badge variant="outline">{transaction.category.name}</Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(transaction.date).toLocaleDateString()}
+                                        {format(new Date(transaction.date), "PPP")}
                                     </TableCell>
                                     <TableCell>{transaction.card?.name || 'N/A'}</TableCell>
                                     <TableCell className="text-right font-medium text-red-500">

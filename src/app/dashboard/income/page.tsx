@@ -6,6 +6,7 @@ import { transactions } from "@/lib/data";
 import { MoreHorizontal, PlusCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { format } from "date-fns";
 
 export default function IncomePage() {
     const incomeTransactions = transactions.filter(t => t.type === 'income');
@@ -44,7 +45,7 @@ export default function IncomePage() {
                                         <Badge variant="outline">{transaction.category.name}</Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {new Date(transaction.date).toLocaleDateString()}
+                                        {format(new Date(transaction.date), "PPP")}
                                     </TableCell>
                                     <TableCell className="text-right font-medium text-green-500">
                                         +${transaction.amount.toLocaleString()}
