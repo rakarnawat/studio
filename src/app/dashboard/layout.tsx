@@ -21,12 +21,15 @@ import { DashboardNav } from "@/components/dashboard-nav";
 import { UserNav } from "@/components/user-nav";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SearchBar } from "@/components/search-bar";
+import { getDbData } from "@/lib/data";
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { user } = await getDbData();
+
   return (
     <TooltipProvider>
       <div className="flex min-h-screen w-full flex-col bg-muted/40">
@@ -94,7 +97,7 @@ export default function DashboardLayout({
               </SheetContent>
             </Sheet>
             <SearchBar placeholder="Search transactions..." />
-            <UserNav />
+            <UserNav user={user} />
           </header>
           <main className="grid flex-1 items-start gap-4 p-4 sm:px-6 sm:py-0 md:gap-8">
             {children}

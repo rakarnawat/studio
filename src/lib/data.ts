@@ -1,4 +1,6 @@
 
+'use server';
+
 import type { AppData } from './types';
 import { readDb } from './db';
 

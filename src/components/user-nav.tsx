@@ -13,12 +13,11 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { db } from "@/lib/data";
 import { CreditCard, LogOut, Settings, User as UserIcon } from "lucide-react";
 import Link from "next/link";
+import type { User } from "@/lib/types";
 
-export function UserNav() {
-  const { user } = db;
+export function UserNav({ user }: { user: User }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
