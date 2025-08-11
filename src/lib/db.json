@@ -91,6 +91,32 @@
   ],
   "transactions": [
     {
+      "id": "txn-1754888510174",
+      "amount": 100,
+      "description": "new4",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "Whole Foods",
+      "splitWith": [
+        {
+          "id": "friend-2",
+          "name": "Sam Wilson",
+          "email": "sam.w@example.com"
+        }
+      ]
+    },
+    {
       "id": "txn-1754888229189",
       "amount": 22,
       "description": "new2",
