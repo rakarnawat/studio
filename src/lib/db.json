@@ -91,12 +91,12 @@
   ],
   "transactions": [
     {
-      "id": "txn-1754887838050",
-      "amount": 500,
-      "description": "new",
+      "id": "txn-1754888229189",
+      "amount": 22,
+      "description": "new2",
       "category": {
-        "id": "cat-3",
-        "name": "Restaurants",
+        "id": "cat-4",
+        "name": "Utilities",
         "type": "expense"
       },
       "date": "2025-08-11",
@@ -107,8 +107,19 @@
         "last4": "1234",
         "provider": "visa"
       },
-      "place": "1Whole Foods",
-      "splitWith": []
+      "place": "Whole Foods",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        },
+        {
+          "id": "friend-2",
+          "name": "Sam Wilson",
+          "email": "sam.w@example.com"
+        }
+      ]
     },
     {
       "id": "txn-1754887773594",

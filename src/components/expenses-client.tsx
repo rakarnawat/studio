@@ -24,6 +24,7 @@ import {
   ArrowUpDown,
   Users,
   Info,
+  PlusCircle,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -36,12 +37,13 @@ import {
 import { format, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear, subMonths } from 'date-fns';
 import { useSearchParams } from 'next/navigation';
 import { toZonedTime } from 'date-fns-tz';
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect, useTransition } from 'react';
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTrigger,
 } from '@/components/ui/dialog';
 import { TransactionForm } from '@/components/transaction-form';
 import { DeleteTransactionDialog } from '@/components/delete-transaction-dialog';
@@ -67,6 +69,7 @@ import { Calendar } from './ui/calendar';
 import { DateRange } from 'react-day-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import { DataTablePagination } from './data-table-pagination';
+import { getDbData } from '@/lib/data';
 
 
 const timeZone = 'UTC';
@@ -80,14 +83,14 @@ type SortConfig = {
 type ChartType = 'trend' | 'category' | 'description' | 'card';
 
 type ExpensesClientProps = {
-  transactions: Transaction[];
+  initialTransactions: Transaction[];
   categories: Category[];
   cards: CardType[];
   friends: Friend[];
 };
 
 export function ExpensesClient({
-  transactions: expenseTransactions,
+  initialTransactions,
   categories,
   cards,
   friends
@@ -108,6 +111,22 @@ export function ExpensesClient({
   const [filterType, setFilterType] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [isPending, startTransition] = useTransition();
+  const [expenseTransactions, setExpenseTransactions] = useState(initialTransactions);
+
+  const refreshData = () => {
+    startTransition(async () => {
+        const { transactions } = await getDbData();
+        setExpenseTransactions(transactions.filter(t => t.type === 'expense'));
+    });
+  };
+
+  const handleDialogFinished = () => {
+    setDialogOpen(false);
+    setEditingTransaction(undefined);
+    refreshData();
+  };
 
   const filteredTransactions = useMemo(() => {
     let transactions = expenseTransactions.filter(
@@ -198,11 +217,6 @@ export function ExpensesClient({
   const openEditDialog = (transaction: Transaction) => {
     setEditingTransaction(transaction);
     setDialogOpen(true);
-  };
-
-  const handleDialogFinished = () => {
-    setDialogOpen(false);
-    setEditingTransaction(undefined);
   };
 
   const totalExpenses = filteredTransactions.reduce((acc, t) => acc + t.amount, 0);
@@ -360,6 +374,14 @@ export function ExpensesClient({
       </BarChart>
     );
   };
+  
+  if (isPending) {
+    return (
+        <div className="flex items-center justify-center h-64">
+            <p>Loading...</p>
+        </div>
+    )
+  }
 
   return (
     <>
@@ -485,6 +507,27 @@ export function ExpensesClient({
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2">
+                <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Add Expense
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>{editingTransaction ? 'Edit Expense' : 'Add Expense'}</DialogTitle>
+                    </DialogHeader>
+                    <TransactionForm
+                      type="expense"
+                      categories={categories.filter((c) => c.type === 'expense')}
+                      cards={cards}
+                      friends={friends}
+                      onFinished={handleDialogFinished}
+                      transaction={editingTransaction}
+                    />
+                  </DialogContent>
+                </Dialog>
                 <Select value={filterType} onValueChange={(value) => {setFilterType(value); setCurrentPage(1);}}>
                     <SelectTrigger className="w-[180px]">
                         <SelectValue placeholder="Filter by date" />
@@ -534,29 +577,6 @@ export function ExpensesClient({
           </div>
         </CardHeader>
         <CardContent>
-          <Dialog
-            open={dialogOpen}
-            onOpenChange={(open) => {
-              setDialogOpen(open);
-              if (!open) setEditingTransaction(undefined);
-            }}
-          >
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>
-                  {editingTransaction ? 'Edit Expense' : 'Add Expense'}
-                </DialogTitle>
-              </DialogHeader>
-              <TransactionForm
-                type="expense"
-                categories={categories}
-                cards={cards}
-                friends={friends}
-                onFinished={handleDialogFinished}
-                transaction={editingTransaction}
-              />
-            </DialogContent>
-          </Dialog>
           <Table>
             <TableHeader>
               <TableRow>
