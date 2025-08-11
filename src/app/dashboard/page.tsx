@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -22,7 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { transactions } from "@/lib/data";
+import { db } from "@/lib/data";
 import { PageHeader } from "@/components/page-header";
 import {
   ChartContainer,
@@ -34,44 +35,47 @@ import { PieChart, Pie, Cell } from "recharts";
 import { format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 
-const totalIncome = transactions
-  .filter((t) => t.type === 'income')
-  .reduce((acc, t) => acc + t.amount, 0);
-
-const totalExpense = transactions
-  .filter((t) => t.type === 'expense')
-  .reduce((acc, t) => acc + t.amount, 0);
-
-const balance = totalIncome - totalExpense;
-
-const expenseByCategory = transactions
-  .filter((t) => t.type === 'expense')
-  .reduce((acc, t) => {
-    const categoryName = t.category.name;
-    if (!acc[categoryName]) {
-      acc[categoryName] = { name: categoryName, value: 0 };
-    }
-    acc[categoryName].value += t.amount;
-    return acc;
-  }, {} as { [key: string]: { name: string, value: number } });
-
-const chartData = Object.values(expenseByCategory);
-
-const chartConfig = {
-  value: {
-    label: "Amount",
-  },
-  ...Object.fromEntries(
-    Object.values(expenseByCategory).map((cat, i) => [
-      cat.name,
-      { label: cat.name, color: `hsl(var(--chart-${(i % 5) + 1}))` },
-    ])
-  ),
-} satisfies ChartConfig;
-
-const timeZone = 'UTC';
 
 export default function Dashboard() {
+  const { transactions } = db;
+
+  const totalIncome = transactions
+    .filter((t) => t.type === 'income')
+    .reduce((acc, t) => acc + t.amount, 0);
+
+  const totalExpense = transactions
+    .filter((t) => t.type === 'expense')
+    .reduce((acc, t) => acc + t.amount, 0);
+
+  const balance = totalIncome - totalExpense;
+
+  const expenseByCategory = transactions
+    .filter((t) => t.type === 'expense')
+    .reduce((acc, t) => {
+      const categoryName = t.category.name;
+      if (!acc[categoryName]) {
+        acc[categoryName] = { name: categoryName, value: 0 };
+      }
+      acc[categoryName].value += t.amount;
+      return acc;
+    }, {} as { [key: string]: { name: string, value: number } });
+
+  const chartData = Object.values(expenseByCategory);
+
+  const chartConfig = {
+    value: {
+      label: "Amount",
+    },
+    ...Object.fromEntries(
+      Object.values(expenseByCategory).map((cat, i) => [
+        cat.name,
+        { label: cat.name, color: `hsl(var(--chart-${(i % 5) + 1}))` },
+      ])
+    ),
+  } satisfies ChartConfig;
+
+  const timeZone = 'UTC';
+
   return (
     <div className="flex flex-col gap-8">
       <PageHeader title="Welcome Back!" description="Here's a summary of your financial health." />
@@ -96,7 +100,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold font-headline text-green-500">${totalIncome.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              Income in the last 30 days
+              All-time income
             </p>
           </CardContent>
         </Card>
@@ -108,7 +112,7 @@ export default function Dashboard() {
           <CardContent>
             <div className="text-2xl font-bold font-headline text-red-500">${totalExpense.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground">
-              Expenses in the last 30 days
+              All-time expenses
             </p>
           </CardContent>
         </Card>

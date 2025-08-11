@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { friends, categories, cards } from "@/lib/data";
+import { db } from "@/lib/data";
 import { MoreHorizontal, PlusCircle, User, Tag, CreditCard } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +28,8 @@ export default function SettingsPage() {
     const [friendDialog, setFriendDialog] = useState<DialogState<Friend>>({ isOpen: false });
     const [categoryDialog, setCategoryDialog] = useState<DialogState<Category>>({ isOpen: false });
     const [cardDialog, setCardDialog] = useState<DialogState<CardType>>({ isOpen: false });
+
+    const { friends, categories, cards } = db;
 
     return (
         <div className="flex flex-col gap-8">

@@ -1,0 +1,251 @@
+{
+  "user": {
+    "id": "user-1",
+    "name": "Alex Doe",
+    "email": "alex.doe@example.com",
+    "avatarUrl": "https://placehold.co/100x100.png"
+  },
+  "friends": [
+    {
+      "id": "friend-1",
+      "name": "Jane Smith",
+      "email": "jane.s@example.com"
+    },
+    {
+      "id": "friend-2",
+      "name": "Sam Wilson",
+      "email": "sam.w@example.com"
+    },
+    {
+      "id": "friend-3",
+      "name": "Maria Garcia",
+      "email": "maria.g@example.com"
+    }
+  ],
+  "cards": [
+    {
+      "id": "card-1",
+      "name": "Chase Sapphire",
+      "last4": "1234",
+      "provider": "visa"
+    },
+    {
+      "id": "card-2",
+      "name": "Amex Gold",
+      "last4": "5678",
+      "provider": "amex"
+    },
+    {
+      "id": "card-3",
+      "name": "Citi DoubleCash",
+      "last4": "9012",
+      "provider": "mastercard"
+    }
+  ],
+  "categories": [
+    {
+      "id": "cat-1",
+      "name": "Groceries",
+      "type": "expense"
+    },
+    {
+      "id": "cat-2",
+      "name": "Salary",
+      "type": "income"
+    },
+    {
+      "id": "cat-3",
+      "name": "Restaurants",
+      "type": "expense"
+    },
+    {
+      "id": "cat-4",
+      "name": "Utilities",
+      "type": "expense"
+    },
+    {
+      "id": "cat-5",
+      "name": "Freelance",
+      "type": "income"
+    },
+    {
+      "id": "cat-6",
+      "name": "Transport",
+      "type": "expense"
+    },
+    {
+      "id": "cat-7",
+      "name": "Entertainment",
+      "type": "expense"
+    }
+  ],
+  "transactions": [
+    {
+      "id": "txn-1",
+      "type": "income",
+      "amount": 5000,
+      "description": "Monthly Salary",
+      "category": {
+        "id": "cat-2",
+        "name": "Salary",
+        "type": "income"
+      },
+      "date": "2024-07-01"
+    },
+    {
+      "id": "txn-2",
+      "type": "expense",
+      "amount": 150.75,
+      "description": "Weekly Groceries",
+      "category": {
+        "id": "cat-1",
+        "name": "Groceries",
+        "type": "expense"
+      },
+      "date": "2024-07-02",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "Whole Foods"
+    },
+    {
+      "id": "txn-3",
+      "type": "expense",
+      "amount": 80,
+      "description": "Dinner with friends",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2024-07-03",
+      "card": {
+        "id": "card-2",
+        "name": "Amex Gold",
+        "last4": "5678",
+        "provider": "amex"
+      },
+      "place": "Italiano Restaurant",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        },
+        {
+          "id": "friend-2",
+          "name": "Sam Wilson",
+          "email": "sam.w@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-4",
+      "type": "expense",
+      "amount": 120,
+      "description": "Electricity Bill",
+      "category": {
+        "id": "cat-4",
+        "name": "Utilities",
+        "type": "expense"
+      },
+      "date": "2024-07-05",
+      "card": {
+        "id": "card-3",
+        "name": "Citi DoubleCash",
+        "last4": "9012",
+        "provider": "mastercard"
+      }
+    },
+    {
+      "id": "txn-5",
+      "type": "income",
+      "amount": 750,
+      "description": "Freelance Project",
+      "category": {
+        "id": "cat-5",
+        "name": "Freelance",
+        "type": "income"
+      },
+      "date": "2024-07-10"
+    },
+    {
+      "id": "txn-6",
+      "type": "expense",
+      "amount": 45.5,
+      "description": "Movie tickets",
+      "category": {
+        "id": "cat-7",
+        "name": "Entertainment",
+        "type": "expense"
+      },
+      "date": "2024-07-12",
+      "card": {
+        "id": "card-2",
+        "name": "Amex Gold",
+        "last4": "5678",
+        "provider": "amex"
+      },
+      "place": "AMC Theatres"
+    },
+    {
+      "id": "txn-7",
+      "type": "expense",
+      "amount": 25,
+      "description": "Train ticket",
+      "category": {
+        "id": "cat-5",
+        "name": "Transport",
+        "type": "expense"
+      },
+      "date": "2024-07-15",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      }
+    }
+  ],
+  "stocks": [
+    {
+      "id": "stock-1",
+      "ticker": "AAPL",
+      "name": "Apple Inc.",
+      "shares": 10,
+      "purchasePrice": 150,
+      "currentPrice": 210,
+      "dividends": 24
+    },
+    {
+      "id": "stock-2",
+      "ticker": "GOOGL",
+      "name": "Alphabet Inc.",
+      "shares": 5,
+      "purchasePrice": 120,
+      "currentPrice": 180,
+      "dividends": 0
+    },
+    {
+      "id": "stock-3",
+      "ticker": "MSFT",
+      "name": "Microsoft Corp.",
+      "shares": 15,
+      "purchasePrice": 300,
+      "currentPrice": 450,
+      "dividends": 45
+    },
+    {
+      "id": "stock-4",
+      "ticker": "TSLA",
+      "name": "Tesla, Inc.",
+      "shares": 8,
+      "purchasePrice": 250,
+      "currentPrice": 180,
+      "dividends": 0
+    }
+  ]
+}

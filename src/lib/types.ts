@@ -46,3 +46,12 @@ export type Transaction = {
   place?: string;
   splitWith?: Friend[];
 };
+
+export type AppData = {
+    user: User;
+    friends: Friend[];
+    cards: Card[];
+    categories: Category[];
+    transactions: Transaction[];
+    stocks: Stock[];
+}

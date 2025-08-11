@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -12,11 +13,12 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { user } from "@/lib/data";
+import { db } from "@/lib/data";
 import { CreditCard, LogOut, Settings, User as UserIcon } from "lucide-react";
 import Link from "next/link";
 
 export function UserNav() {
+  const { user } = db;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

@@ -2,11 +2,8 @@
 'use server';
 
 import { z } from 'zod';
-import { transactions, categories, cards, friends, stocks } from './data';
+import { db, writeData } from './data';
 import { revalidatePath } from 'next/cache';
-import { redirect } from 'next/navigation';
-import type { Category, Friend, Card, Stock } from './types';
-
 
 // ======== TRANSACTIONS ========
 
@@ -34,14 +31,15 @@ export async function createTransaction(formData: FormData) {
   }
 
   const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
-  const category = categories.find(c => c.id === categoryId);
-  const card = cards.find(c => c.id === cardId);
+  const data = db;
+  const category = data.categories.find(c => c.id === categoryId);
+  const card = data.cards.find(c => c.id === cardId);
   
   if (!category) {
     return { message: 'Invalid category.' };
   }
 
-  transactions.unshift({
+  data.transactions.unshift({
     id: `txn-${Date.now()}`,
     amount,
     description,
@@ -52,6 +50,7 @@ export async function createTransaction(formData: FormData) {
     place,
   });
 
+  writeData(data);
   const path = type === 'income' ? '/dashboard/income' : '/dashboard/expenses';
   revalidatePath(path);
   revalidatePath('/dashboard');
@@ -68,20 +67,21 @@ export async function updateTransaction(id: string, formData: FormData) {
     }
 
     const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
-    const category = categories.find(c => c.id === categoryId);
-    const card = cards.find(c => c.id === cardId);
+    const data = db;
+    const category = data.categories.find(c => c.id === categoryId);
+    const card = data.cards.find(c => c.id === cardId);
 
     if (!category) {
         return { message: 'Invalid category.' };
     }
 
-    const transactionIndex = transactions.findIndex(t => t.id === id);
+    const transactionIndex = data.transactions.findIndex(t => t.id === id);
     if (transactionIndex === -1) {
         return { message: 'Transaction not found.' };
     }
     
-    transactions[transactionIndex] = {
-        ...transactions[transactionIndex],
+    data.transactions[transactionIndex] = {
+        ...data.transactions[transactionIndex],
         amount,
         description,
         category,
@@ -91,6 +91,7 @@ export async function updateTransaction(id: string, formData: FormData) {
         place,
     };
     
+    writeData(data);
     const path = type === 'income' ? '/dashboard/income' : '/dashboard/expenses';
     revalidatePath(path);
     revalidatePath('/dashboard');
@@ -98,14 +99,16 @@ export async function updateTransaction(id: string, formData: FormData) {
 
 
 export async function deleteTransaction(id: string) {
-  const transactionIndex = transactions.findIndex(t => t.id === id);
+  const data = db;
+  const transactionIndex = data.transactions.findIndex(t => t.id === id);
   if (transactionIndex === -1) {
     return { message: 'Transaction not found.' };
   }
 
-  const transactionType = transactions[transactionIndex].type;
-  transactions.splice(transactionIndex, 1);
+  const transactionType = data.transactions[transactionIndex].type;
+  data.transactions.splice(transactionIndex, 1);
   
+  writeData(data);
   const path = transactionType === 'income' ? '/dashboard/income' : '/dashboard/expenses';
   revalidatePath(path);
   revalidatePath('/dashboard');
@@ -134,12 +137,14 @@ export async function createCategory(formData: FormData) {
   }
 
   const { name, type } = validatedFields.data;
-  categories.unshift({
+  const data = db;
+  data.categories.unshift({
     id: `cat-${Date.now()}`,
     name,
     type,
   });
 
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -154,20 +159,24 @@ export async function updateCategory(id: string, formData: FormData) {
   }
 
   const { name, type } = validatedFields.data;
-  const categoryIndex = categories.findIndex(c => c.id === id);
+  const data = db;
+  const categoryIndex = data.categories.findIndex(c => c.id === id);
   if (categoryIndex === -1) {
     return { message: 'Category not found.' };
   }
 
-  categories[categoryIndex] = { ...categories[categoryIndex], name, type };
+  data.categories[categoryIndex] = { ...data.categories[categoryIndex], name, type };
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteCategory(id: string) {
-  const index = categories.findIndex(c => c.id === id);
+  const data = db;
+  const index = data.categories.findIndex(c => c.id === id);
   if (index > -1) {
-    categories.splice(index, 1);
+    data.categories.splice(index, 1);
   }
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -186,11 +195,12 @@ const UpdateFriend = FriendFormSchema;
 export async function createFriend(formData: FormData) {
   const validatedFields = CreateFriend.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-
-  friends.unshift({
+  const data = db;
+  data.friends.unshift({
     id: `friend-${Date.now()}`,
     ...validatedFields.data
   });
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -198,18 +208,22 @@ export async function updateFriend(id: string, formData: FormData) {
   const validatedFields = UpdateFriend.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
 
-  const index = friends.findIndex(f => f.id === id);
+  const data = db;
+  const index = data.friends.findIndex(f => f.id === id);
   if (index > -1) {
-    friends[index] = { ...friends[index], ...validatedFields.data };
+    data.friends[index] = { ...data.friends[index], ...validatedFields.data };
   }
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteFriend(id: string) {
-  const index = friends.findIndex(f => f.id === id);
+  const data = db;
+  const index = data.friends.findIndex(f => f.id === id);
   if (index > -1) {
-    friends.splice(index, 1);
+    data.friends.splice(index, 1);
   }
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -229,30 +243,34 @@ const UpdateCard = CardFormSchema;
 export async function createCard(formData: FormData) {
   const validatedFields = CreateCard.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-
-  cards.unshift({
+  const data = db;
+  data.cards.unshift({
     id: `card-${Date.now()}`,
     ...validatedFields.data
   });
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function updateCard(id: string, formData: FormData) {
   const validatedFields = UpdateCard.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-
-  const index = cards.findIndex(c => c.id === id);
+  const data = db;
+  const index = data.cards.findIndex(c => c.id === id);
   if (index > -1) {
-    cards[index] = { ...cards[index], ...validatedFields.data };
+    data.cards[index] = { ...data.cards[index], ...validatedFields.data };
   }
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteCard(id: string) {
-  const index = cards.findIndex(c => c.id === id);
+  const data = db;
+  const index = data.cards.findIndex(c => c.id === id);
   if (index > -1) {
-    cards.splice(index, 1);
+    data.cards.splice(index, 1);
   }
+  writeData(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -275,31 +293,35 @@ const UpdateStock = StockFormSchema;
 export async function createStock(formData: FormData) {
     const validatedFields = CreateStock.safeParse(Object.fromEntries(formData.entries()));
     if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-
-    stocks.unshift({
+    const data = db;
+    data.stocks.unshift({
         id: `stock-${Date.now()}`,
         ...validatedFields.data
     });
-
+    writeData(data);
+_   
     revalidatePath('/dashboard/stocks');
 }
 
 export async function updateStock(id: string, formData: FormData) {
     const validatedFields = UpdateStock.safeParse(Object.fromEntries(formData.entries()));
     if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-
-    const index = stocks.findIndex(s => s.id === id);
+    const data = db;
+    const index = data.stocks.findIndex(s => s.id === id);
     if (index > -1) {
-        stocks[index] = { ...stocks[index], ...validatedFields.data };
+        data.stocks[index] = { ...data.stocks[index], ...validatedFields.data };
     }
+    writeData(data);
     revalidatePath('/dashboard/stocks');
 }
 
 export async function deleteStock(id: string) {
-    const index = stocks.findIndex(s => s.id === id);
+    const data = db;
+    const index = data.stocks.findIndex(s => s.id === id);
     if (index > -1) {
-        stocks.splice(index, 1);
+        data.stocks.splice(index, 1);
     }
+    writeData(data);
     revalidatePath('/dashboard/stocks');
 }
 

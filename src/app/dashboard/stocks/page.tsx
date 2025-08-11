@@ -5,19 +5,23 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { stocks } from "@/lib/data";
-import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, Landmark } from "lucide-react";
+import { db } from "@/lib/data";
+import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, Landmark, ArrowUp, ArrowDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Stock } from "@/lib/types";
 import { StockForm } from "@/components/stock-form";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
+import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 
 
 export default function StocksPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingStock, setEditingStock] = useState<Stock | undefined>(undefined);
+
+    const { stocks } = db;
 
     const totalInvestment = stocks.reduce((acc, stock) => acc + stock.purchasePrice * stock.shares, 0);
     const currentValue = stocks.reduce((acc, stock) => acc + stock.currentPrice * stock.shares, 0);
@@ -34,6 +38,18 @@ export default function StocksPage() {
         setEditingStock(undefined);
     }
 
+    const chartData = stocks.map(stock => ({
+        name: stock.ticker,
+        value: stock.currentPrice * stock.shares,
+        fill: "hsl(var(--primary))"
+    }));
+
+    const chartConfig = {
+        value: {
+            label: "Total Value"
+        },
+        ...Object.fromEntries(stocks.map(stock => [stock.ticker, {label: stock.name, color: "hsl(var(--primary))"}]))
+    } satisfies ChartConfig
 
     return (
         <div className="flex flex-col gap-8">
@@ -93,6 +109,22 @@ export default function StocksPage() {
                     </CardContent>
                 </Card>
             </div>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Portfolio Allocation</CardTitle>
+                    <CardDescription>A breakdown of your portfolio by stock value.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+                        <BarChart data={chartData} margin={{ left: -20, right: 20, top: 10, bottom: 0 }}>
+                            <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
+                             <YAxis tickLine={false} axisLine={false} tickMargin={8} />
+                            <Tooltip cursor={false} content={<ChartTooltipContent />} />
+                            <Bar dataKey="value" radius={8} />
+                        </BarChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
             <Card>
                 <CardHeader>
                     <CardTitle>Your Holdings</CardTitle>
@@ -106,6 +138,7 @@ export default function StocksPage() {
                                 <TableHead>Shares</TableHead>
                                 <TableHead>Purchase Price</TableHead>
                                 <TableHead>Current Price</TableHead>
+                                <TableHead>Daily Change</TableHead>
                                 <TableHead className="text-right">Total Value</TableHead>
                                 <TableHead className="text-right">P/L</TableHead>
                                 <TableHead><span className="sr-only">Actions</span></TableHead>
@@ -115,6 +148,7 @@ export default function StocksPage() {
                             {stocks.map((stock) => {
                                 const totalValue = stock.shares * stock.currentPrice;
                                 const profitLoss = (stock.currentPrice - stock.purchasePrice) * stock.shares;
+                                const dailyChange = (Math.random() - 0.5) * 5; // Fake daily change
                                 return (
                                 <TableRow key={stock.id}>
                                     <TableCell className="font-medium">
@@ -124,6 +158,12 @@ export default function StocksPage() {
                                     <TableCell>{stock.shares}</TableCell>
                                     <TableCell>${stock.purchasePrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell>${stock.currentPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                     <TableCell className={dailyChange >= 0 ? 'text-green-500' : 'text-red-500'}>
+                                        <div className="flex items-center">
+                                            {dailyChange >= 0 ? <ArrowUp className="h-4 w-4 mr-1" /> : <ArrowDown className="h-4 w-4 mr-1" />}
+                                            {dailyChange.toFixed(2)}%
+                                        </div>
+                                    </TableCell>
                                     <TableCell className="text-right font-medium">${totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell className={`text-right font-medium ${profitLoss >= 0 ? 'text-green-500' : 'text-red-500'}`}>
                                         ${profitLoss.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
@@ -151,4 +191,3 @@ export default function StocksPage() {
         </div>
     );
 }
-
