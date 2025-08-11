@@ -9,7 +9,7 @@ import { db } from "@/lib/data";
 import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, DollarSign, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { format, subDays } from "date-f'ns";
+import { format, subDays } from "date-fns";
 import { useSearchParams } from "next/navigation";
 import { toZonedTime } from "date-fns-tz";
 import { useState, useMemo } from "react";
@@ -23,7 +23,7 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, BarChart, Bar } 
 const timeZone = 'UTC';
 
 type SortConfig = {
-    key: keyof Transaction | 'amount';
+    key: keyof Transaction | 'amount' | 'category' | 'card';
     direction: 'ascending' | 'descending';
 } | null;
 
@@ -76,7 +76,7 @@ export default function ExpensesPage() {
     }, [expenseTransactions, sortConfig]);
 
 
-    const requestSort = (key: keyof Transaction | 'amount') => {
+    const requestSort = (key: keyof Transaction | 'amount' | 'category' | 'card') => {
         let direction: 'ascending' | 'descending' = 'ascending';
         if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
             direction = 'descending';
@@ -314,3 +314,5 @@ export default function ExpensesPage() {
         </div>
     );
 }
+
+    
