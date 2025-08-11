@@ -11,6 +11,9 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { useSearchParams } from "next/navigation";
+import { utcToZonedTime } from "date-fns-tz";
+
+const timeZone = 'UTC';
 
 export default function ExpensesPage() {
     const searchParams = useSearchParams();
@@ -61,7 +64,7 @@ export default function ExpensesPage() {
                                         <Badge variant="outline">{transaction.category.name}</Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {format(new Date(transaction.date), "PPP")}
+                                        {format(utcToZonedTime(new Date(transaction.date), timeZone), "PPP")}
                                     </TableCell>
                                     <TableCell>{transaction.card?.name || 'N/A'}</TableCell>
                                     <TableCell className="text-right font-medium text-red-500">
