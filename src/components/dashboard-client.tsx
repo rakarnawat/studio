@@ -21,6 +21,14 @@ type DashboardClientProps = {
 }
 
 export function DashboardClient({ chartData, chartConfig }: DashboardClientProps) {
+    if (chartData.length === 0) {
+        return (
+            <div className="flex items-center justify-center h-full text-muted-foreground">
+                No expense data to display.
+            </div>
+        )
+    }
+
     return (
         <ChartContainer
             config={chartConfig}
@@ -49,4 +57,3 @@ export function DashboardClient({ chartData, chartConfig }: DashboardClientProps
         </ChartContainer>
     );
 }
-
