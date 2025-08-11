@@ -1,6 +1,4 @@
 
-"use client";
-
 import {
   ArrowDownCircle,
   ArrowUpCircle,
@@ -23,7 +21,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { db } from "@/lib/data";
 import { PageHeader } from "@/components/page-header";
 import {
   ChartContainer,
@@ -34,9 +31,12 @@ import {
 import { PieChart, Pie, Cell } from "recharts";
 import { format } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
+import { readDb } from "@/lib/db";
+import { DashboardClient } from "@/components/dashboard-client";
 
 
-export default function Dashboard() {
+export default async function Dashboard() {
+  const db = await readDb();
   const { transactions } = db;
 
   const totalIncome = transactions
@@ -54,27 +54,37 @@ export default function Dashboard() {
     .reduce((acc, t) => {
       const categoryName = t.category.name;
       if (!acc[categoryName]) {
-        acc[categoryName] = { name: categoryName, value: 0 };
+        acc[categoryName] = { name: categoryName, value: 0, fill: '' };
       }
       acc[categoryName].value += t.amount;
       return acc;
-    }, {} as { [key: string]: { name: string, value: number } });
+    }, {} as { [key: string]: { name: string, value: number, fill: string } });
 
   const chartData = Object.values(expenseByCategory);
-
   const chartConfig = {
     value: {
       label: "Amount",
     },
     ...Object.fromEntries(
-      Object.values(expenseByCategory).map((cat, i) => [
+      chartData.map((cat, i) => [
         cat.name,
         { label: cat.name, color: `hsl(var(--chart-${(i % 5) + 1}))` },
       ])
     ),
   } satisfies ChartConfig;
+  
+  // Add fill color to chart data for rendering
+  chartData.forEach(d => {
+    d.fill = chartConfig[d.name]?.color;
+  })
+
 
   const timeZone = 'UTC';
+  const recentTransactions = transactions.slice(0, 6).map(transaction => ({
+      ...transaction,
+      date: format(toZonedTime(new Date(transaction.date), timeZone), "PPP"),
+      amountFormatted: `${transaction.type === 'income' ? '+' : '-'} $${transaction.amount.toLocaleString()}`
+  }));
 
   return (
     <div className="flex flex-col gap-8">
@@ -147,12 +157,12 @@ export default function Dashboard() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.slice(0, 6).map((transaction) => (
+                {recentTransactions.map((transaction) => (
                   <TableRow key={transaction.id}>
                     <TableCell>
                       <div className="font-medium">{transaction.description}</div>
                       <div className="text-sm text-muted-foreground">
-                        {format(toZonedTime(new Date(transaction.date), timeZone), "PPP")}
+                        {transaction.date}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -165,8 +175,7 @@ export default function Dashboard() {
                           : "text-red-500"
                       }`}
                     >
-                      {transaction.type === "income" ? "+" : "-"} $
-                      {transaction.amount.toLocaleString()}
+                      {transaction.amountFormatted}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -180,34 +189,11 @@ export default function Dashboard() {
             <CardDescription>A breakdown of your spending habits.</CardDescription>
           </CardHeader>
           <CardContent className="flex justify-center">
-            <ChartContainer
-              config={chartConfig}
-              className="mx-auto aspect-square max-h-[300px]"
-            >
-              <PieChart>
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent hideLabel />}
-                />
-                <Pie
-                  data={chartData}
-                  dataKey="value"
-                  nameKey="name"
-                  innerRadius={60}
-                  strokeWidth={5}
-                >
-                  {chartData.map((entry, index) => (
-                    <Cell
-                      key={`cell-${index}`}
-                      fill={chartConfig[entry.name]?.color}
-                    />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ChartContainer>
+            <DashboardClient chartData={chartData} chartConfig={chartConfig} />
           </CardContent>
         </Card>
       </div>
     </div>
   );
 }
+

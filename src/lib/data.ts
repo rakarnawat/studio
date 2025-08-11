@@ -1,6 +1,9 @@
-import type { AppData } from './types';
-import data from './db.json';
 
-// Since we are not using a real database, we can just cast the imported JSON.
-// In a real application, you would fetch this data from a database.
-export const db: AppData = data as AppData;
+import type { AppData } from './types';
+import { readDb } from './db';
+
+// This is now a function that ensures data is fetched on the server.
+export async function getDbData(): Promise<AppData> {
+  const db = await readDb();
+  return db;
+}
