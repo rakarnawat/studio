@@ -2,7 +2,7 @@
 'use server';
 
 import { z } from 'zod';
-import { db, writeData } from './data';
+import { readDb, writeDb } from './db';
 import { revalidatePath } from 'next/cache';
 
 // ======== TRANSACTIONS ========
@@ -31,7 +31,7 @@ export async function createTransaction(formData: FormData) {
   }
 
   const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
-  const data = db;
+  const data = await readDb();
   const category = data.categories.find(c => c.id === categoryId);
   const card = data.cards.find(c => c.id === cardId);
   
@@ -50,7 +50,7 @@ export async function createTransaction(formData: FormData) {
     place,
   });
 
-  writeData(data);
+  await writeDb(data);
   const path = type === 'income' ? '/dashboard/income' : '/dashboard/expenses';
   revalidatePath(path);
   revalidatePath('/dashboard');
@@ -67,7 +67,7 @@ export async function updateTransaction(id: string, formData: FormData) {
     }
 
     const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
-    const data = db;
+    const data = await readDb();
     const category = data.categories.find(c => c.id === categoryId);
     const card = data.cards.find(c => c.id === cardId);
 
@@ -91,7 +91,7 @@ export async function updateTransaction(id: string, formData: FormData) {
         place,
     };
     
-    writeData(data);
+    await writeDb(data);
     const path = type === 'income' ? '/dashboard/income' : '/dashboard/expenses';
     revalidatePath(path);
     revalidatePath('/dashboard');
@@ -99,7 +99,7 @@ export async function updateTransaction(id: string, formData: FormData) {
 
 
 export async function deleteTransaction(id: string) {
-  const data = db;
+  const data = await readDb();
   const transactionIndex = data.transactions.findIndex(t => t.id === id);
   if (transactionIndex === -1) {
     return { message: 'Transaction not found.' };
@@ -108,7 +108,7 @@ export async function deleteTransaction(id: string) {
   const transactionType = data.transactions[transactionIndex].type;
   data.transactions.splice(transactionIndex, 1);
   
-  writeData(data);
+  await writeDb(data);
   const path = transactionType === 'income' ? '/dashboard/income' : '/dashboard/expenses';
   revalidatePath(path);
   revalidatePath('/dashboard');
@@ -137,14 +137,14 @@ export async function createCategory(formData: FormData) {
   }
 
   const { name, type } = validatedFields.data;
-  const data = db;
+  const data = await readDb();
   data.categories.unshift({
     id: `cat-${Date.now()}`,
     name,
     type,
   });
 
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -159,24 +159,24 @@ export async function updateCategory(id: string, formData: FormData) {
   }
 
   const { name, type } = validatedFields.data;
-  const data = db;
+  const data = await readDb();
   const categoryIndex = data.categories.findIndex(c => c.id === id);
   if (categoryIndex === -1) {
     return { message: 'Category not found.' };
   }
 
   data.categories[categoryIndex] = { ...data.categories[categoryIndex], name, type };
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteCategory(id: string) {
-  const data = db;
+  const data = await readDb();
   const index = data.categories.findIndex(c => c.id === id);
   if (index > -1) {
     data.categories.splice(index, 1);
   }
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -195,12 +195,12 @@ const UpdateFriend = FriendFormSchema;
 export async function createFriend(formData: FormData) {
   const validatedFields = CreateFriend.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-  const data = db;
+  const data = await readDb();
   data.friends.unshift({
     id: `friend-${Date.now()}`,
     ...validatedFields.data
   });
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -208,22 +208,22 @@ export async function updateFriend(id: string, formData: FormData) {
   const validatedFields = UpdateFriend.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
 
-  const data = db;
+  const data = await readDb();
   const index = data.friends.findIndex(f => f.id === id);
   if (index > -1) {
     data.friends[index] = { ...data.friends[index], ...validatedFields.data };
   }
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteFriend(id: string) {
-  const data = db;
+  const data = await readDb();
   const index = data.friends.findIndex(f => f.id === id);
   if (index > -1) {
     data.friends.splice(index, 1);
   }
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -243,34 +243,34 @@ const UpdateCard = CardFormSchema;
 export async function createCard(formData: FormData) {
   const validatedFields = CreateCard.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-  const data = db;
+  const data = await readDb();
   data.cards.unshift({
     id: `card-${Date.now()}`,
     ...validatedFields.data
   });
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function updateCard(id: string, formData: FormData) {
   const validatedFields = UpdateCard.safeParse(Object.fromEntries(formData.entries()));
   if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-  const data = db;
+  const data = await readDb();
   const index = data.cards.findIndex(c => c.id === id);
   if (index > -1) {
     data.cards[index] = { ...data.cards[index], ...validatedFields.data };
   }
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
 export async function deleteCard(id: string) {
-  const data = db;
+  const data = await readDb();
   const index = data.cards.findIndex(c => c.id === id);
   if (index > -1) {
     data.cards.splice(index, 1);
   }
-  writeData(data);
+  await writeDb(data);
   revalidatePath('/dashboard/settings');
 }
 
@@ -293,12 +293,12 @@ const UpdateStock = StockFormSchema;
 export async function createStock(formData: FormData) {
     const validatedFields = CreateStock.safeParse(Object.fromEntries(formData.entries()));
     if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-    const data = db;
+    const data = await readDb();
     data.stocks.unshift({
         id: `stock-${Date.now()}`,
         ...validatedFields.data
     });
-    writeData(data);
+    await writeDb(data);
 _   
     revalidatePath('/dashboard/stocks');
 }
@@ -306,22 +306,22 @@ _
 export async function updateStock(id: string, formData: FormData) {
     const validatedFields = UpdateStock.safeParse(Object.fromEntries(formData.entries()));
     if (!validatedFields.success) return { errors: validatedFields.error.flatten().fieldErrors };
-    const data = db;
+    const data = await readDb();
     const index = data.stocks.findIndex(s => s.id === id);
     if (index > -1) {
         data.stocks[index] = { ...data.stocks[index], ...validatedFields.data };
     }
-    writeData(data);
+    await writeDb(data);
     revalidatePath('/dashboard/stocks');
 }
 
 export async function deleteStock(id: string) {
-    const data = db;
+    const data = await readDb();
     const index = data.stocks.findIndex(s => s.id === id);
     if (index > -1) {
         data.stocks.splice(index, 1);
     }
-    writeData(data);
+    await writeDb(data);
     revalidatePath('/dashboard/stocks');
 }
 
