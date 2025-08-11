@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useForm, useFormState } from 'react-dom';
+import { useActionState } from 'react';
 import { login } from '@/lib/actions';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,7 +20,7 @@ const initialState = {
 };
 
 export function LoginClient() {
-  const [state, formAction] = useFormState(login, initialState);
+  const [state, formAction] = useActionState(login, initialState);
 
   return (
     <Card>
