@@ -86,7 +86,9 @@ export async function readDb(): Promise<AppData> {
   try {
     if (fs.existsSync(dbPath)) {
       const jsonString = await fs.promises.readFile(dbPath, 'utf-8');
-      return JSON.parse(jsonString);
+      if (jsonString) {
+        return JSON.parse(jsonString);
+      }
     }
   } catch (error) {
     console.error("Error reading or parsing db.json:", error);

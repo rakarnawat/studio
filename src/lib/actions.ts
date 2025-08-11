@@ -299,7 +299,6 @@ export async function createStock(formData: FormData) {
         ...validatedFields.data
     });
     await writeDb(data);
-_   
     revalidatePath('/dashboard/stocks');
 }
 
