@@ -4,6 +4,24 @@
 import { z } from 'zod';
 import { readDb, writeDb } from './db';
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+
+// ======== AUTH ========
+const LoginSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+});
+
+export async function login(prevState: { message: string }, formData: FormData) {
+  const validatedFields = LoginSchema.safeParse(Object.fromEntries(formData.entries()));
+
+  if (!validatedFields.success) {
+    return { message: 'Invalid email or password.' };
+  }
+  // In a real app, you'd validate against a database.
+  // For this prototype, we'll just redirect to the dashboard.
+  redirect('/dashboard');
+}
 
 // ======== TRANSACTIONS ========
 
