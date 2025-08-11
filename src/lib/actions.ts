@@ -23,6 +23,41 @@ export async function login(prevState: { message: string }, formData: FormData) 
   redirect('/dashboard');
 }
 
+// ======== USER ========
+const UserFormSchema = z.object({
+    id: z.string(),
+    name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
+    email: z.string().email({ message: 'Please enter a valid email.' }),
+    avatarUrl: z.string().url().optional(),
+});
+
+export async function updateUser(id: string, formData: FormData) {
+    const validatedFields = UserFormSchema.safeParse(Object.fromEntries(formData.entries()));
+
+    if (!validatedFields.success) {
+        return {
+            errors: validatedFields.error.flatten().fieldErrors,
+            message: 'Missing Fields. Failed to Update User.',
+        };
+    }
+
+    const { name, email, avatarUrl } = validatedFields.data;
+    const data = await readDb();
+
+    if (data.user.id === id) {
+        data.user.name = name;
+        data.user.email = email;
+        if (avatarUrl) {
+            data.user.avatarUrl = avatarUrl;
+        }
+    }
+
+    await writeDb(data);
+    revalidatePath('/dashboard/profile');
+    revalidatePath('/dashboard');
+}
+
+
 // ======== TRANSACTIONS ========
 
 const TransactionFormSchema = z.object({
