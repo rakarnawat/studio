@@ -1,24 +1,57 @@
+
+'use client';
+
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { stocks } from "@/lib/data";
 import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, Landmark } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import type { Stock } from "@/lib/types";
+import { StockForm } from "@/components/stock-form";
+import { DeleteDialog } from "@/components/delete-dialog";
+
 
 export default function StocksPage() {
+    const [dialogOpen, setDialogOpen] = useState(false);
+    const [editingStock, setEditingStock] = useState<Stock | undefined>(undefined);
+
     const totalInvestment = stocks.reduce((acc, stock) => acc + stock.purchasePrice * stock.shares, 0);
     const currentValue = stocks.reduce((acc, stock) => acc + stock.currentPrice * stock.shares, 0);
     const totalDividends = stocks.reduce((acc, stock) => acc + stock.dividends, 0);
     const totalProfitLoss = currentValue - totalInvestment;
 
+    const openEditDialog = (stock: Stock) => {
+        setEditingStock(stock);
+        setDialogOpen(true);
+    }
+
+    const handleDialogFinished = () => {
+        setDialogOpen(false);
+        setEditingStock(undefined);
+    }
+
+
     return (
         <div className="flex flex-col gap-8">
             <PageHeader title="Stock Portfolio" description="Track your investments and their performance.">
-                <Button>
-                    <PlusCircle className="mr-2 h-4 w-4" />
-                    Add Stock
-                </Button>
+                <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if(!open) setEditingStock(undefined)}}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            Add Stock
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>{editingStock ? 'Edit Stock' : 'Add Stock'}</DialogTitle>
+                        </DialogHeader>
+                        <StockForm stock={editingStock} onFinished={handleDialogFinished} />
+                    </DialogContent>
+                </Dialog>
             </PageHeader>
             <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card>
@@ -27,7 +60,7 @@ export default function StocksPage() {
                         <Landmark className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold font-headline">${totalInvestment.toLocaleString()}</div>
+                        <div className="text-2xl font-bold font-headline">${totalInvestment.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -36,7 +69,7 @@ export default function StocksPage() {
                          {totalProfitLoss >= 0 ? <TrendingUp className="h-4 w-4 text-green-500" /> : <TrendingDown className="h-4 w-4 text-red-500" />}
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold font-headline">${currentValue.toLocaleString()}</div>
+                        <div className="text-2xl font-bold font-headline">${currentValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
                     </CardContent>
                 </Card>
                 <Card>
@@ -46,7 +79,7 @@ export default function StocksPage() {
                     </CardHeader>
                     <CardContent>
                         <div className={`text-2xl font-bold font-headline ${totalProfitLoss >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                            ${totalProfitLoss.toLocaleString()}
+                            ${totalProfitLoss.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                         </div>
                     </CardContent>
                 </Card>
@@ -56,7 +89,7 @@ export default function StocksPage() {
                         <Landmark className="h-4 w-4 text-muted-foreground" />
                     </CardHeader>
                     <CardContent>
-                        <div className="text-2xl font-bold font-headline text-green-500">${totalDividends.toLocaleString()}</div>
+                        <div className="text-2xl font-bold font-headline text-green-500">${totalDividends.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
                     </CardContent>
                 </Card>
             </div>
@@ -89,11 +122,11 @@ export default function StocksPage() {
                                         <div className="text-sm text-muted-foreground">{stock.ticker}</div>
                                     </TableCell>
                                     <TableCell>{stock.shares}</TableCell>
-                                    <TableCell>${stock.purchasePrice.toLocaleString()}</TableCell>
-                                    <TableCell>${stock.currentPrice.toLocaleString()}</TableCell>
-                                    <TableCell className="text-right font-medium">${totalValue.toLocaleString()}</TableCell>
+                                    <TableCell>${stock.purchasePrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                    <TableCell>${stock.currentPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
+                                    <TableCell className="text-right font-medium">${totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell className={`text-right font-medium ${profitLoss >= 0 ? 'text-green-500' : 'text-red-500'}`}>
-                                        ${profitLoss.toLocaleString()}
+                                        ${profitLoss.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                                     </TableCell>
                                     <TableCell>
                                         <DropdownMenu>
@@ -104,9 +137,8 @@ export default function StocksPage() {
                                             </Button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
-                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                            <DropdownMenuItem>Edit</DropdownMenuItem>
-                                            <DropdownMenuItem>Delete</DropdownMenuItem>
+                                            <DropdownMenuItem onSelect={() => openEditDialog(stock)}>Edit</DropdownMenuItem>
+                                            <DeleteDialog itemType="stock" itemId={stock.id} itemName={stock.name} />
                                         </DropdownMenuContent>
                                         </DropdownMenu>
                                     </TableCell>
@@ -119,3 +151,4 @@ export default function StocksPage() {
         </div>
     );
 }
+

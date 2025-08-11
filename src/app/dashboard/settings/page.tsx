@@ -1,3 +1,6 @@
+
+'use client';
+
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,10 +8,27 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { friends, categories, cards } from "@/lib/data";
 import { MoreHorizontal, PlusCircle, User, Tag, CreditCard } from "lucide-react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
+import { useState } from "react";
+import type { Friend, Category, Card as CardType } from "@/lib/types";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { FriendForm } from "@/components/friend-form";
+import { CategoryForm } from "@/components/category-form";
+import { CardForm } from "@/components/card-form";
+import { DeleteDialog } from "@/components/delete-dialog";
+
+
+type DialogState<T> = {
+    isOpen: boolean;
+    item?: T;
+}
 
 export default function SettingsPage() {
+    const [friendDialog, setFriendDialog] = useState<DialogState<Friend>>({ isOpen: false });
+    const [categoryDialog, setCategoryDialog] = useState<DialogState<Category>>({ isOpen: false });
+    const [cardDialog, setCardDialog] = useState<DialogState<CardType>>({ isOpen: false });
+
     return (
         <div className="flex flex-col gap-8">
             <PageHeader title="Settings" description="Manage your application settings." />
@@ -18,13 +38,25 @@ export default function SettingsPage() {
                     <TabsTrigger value="categories"><Tag className="mr-2 h-4 w-4" />Categories</TabsTrigger>
                     <TabsTrigger value="cards"><CreditCard className="mr-2 h-4 w-4" />Cards</TabsTrigger>
                 </TabsList>
+
+                {/* Friends Tab */}
                 <TabsContent value="friends">
                     <Card>
                         <CardHeader>
                             <CardTitle>Friends</CardTitle>
                             <CardDescription>Manage your friends list for splitting expenses.</CardDescription>
                             <div className="pt-2">
-                                <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Friend</Button>
+                                <Dialog open={friendDialog.isOpen} onOpenChange={(open) => setFriendDialog({ isOpen: open })}>
+                                    <DialogTrigger asChild>
+                                        <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Friend</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>{friendDialog.item ? 'Edit Friend' : 'Add Friend'}</DialogTitle>
+                                        </DialogHeader>
+                                        <FriendForm friend={friendDialog.item} onFinished={() => setFriendDialog({ isOpen: false })} />
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -38,7 +70,10 @@ export default function SettingsPage() {
                                             <TableCell className="text-right">
                                                  <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent><DropdownMenuItem>Edit</DropdownMenuItem><DropdownMenuItem>Delete</DropdownMenuItem></DropdownMenuContent>
+                                                    <DropdownMenuContent>
+                                                        <DropdownMenuItem onSelect={() => setFriendDialog({ isOpen: true, item: friend })}>Edit</DropdownMenuItem>
+                                                        <DeleteDialog itemType="friend" itemId={friend.id} itemName={friend.name} />
+                                                    </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
@@ -48,13 +83,25 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+
+                {/* Categories Tab */}
                 <TabsContent value="categories">
                     <Card>
                         <CardHeader>
                             <CardTitle>Categories</CardTitle>
                             <CardDescription>Manage your expense and income categories.</CardDescription>
-                            <div className="pt-2">
-                                <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Category</Button>
+                             <div className="pt-2">
+                                <Dialog open={categoryDialog.isOpen} onOpenChange={(open) => setCategoryDialog({ isOpen: open })}>
+                                    <DialogTrigger asChild>
+                                        <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Category</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>{categoryDialog.item ? 'Edit Category' : 'Add Category'}</DialogTitle>
+                                        </DialogHeader>
+                                        <CategoryForm category={categoryDialog.item} onFinished={() => setCategoryDialog({ isOpen: false })} />
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -68,7 +115,10 @@ export default function SettingsPage() {
                                             <TableCell className="text-right">
                                                  <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent><DropdownMenuItem>Edit</DropdownMenuItem><DropdownMenuItem>Delete</DropdownMenuItem></DropdownMenuContent>
+                                                     <DropdownMenuContent>
+                                                        <DropdownMenuItem onSelect={() => setCategoryDialog({ isOpen: true, item: cat })}>Edit</DropdownMenuItem>
+                                                        <DeleteDialog itemType="category" itemId={cat.id} itemName={cat.name} />
+                                                    </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
@@ -78,13 +128,25 @@ export default function SettingsPage() {
                         </CardContent>
                     </Card>
                 </TabsContent>
+
+                {/* Cards Tab */}
                 <TabsContent value="cards">
                     <Card>
                         <CardHeader>
                             <CardTitle>Payment Cards</CardTitle>
                             <CardDescription>Manage your credit and debit cards.</CardDescription>
                             <div className="pt-2">
-                                <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Card</Button>
+                                <Dialog open={cardDialog.isOpen} onOpenChange={(open) => setCardDialog({ isOpen: open })}>
+                                    <DialogTrigger asChild>
+                                        <Button size="sm"><PlusCircle className="mr-2 h-4 w-4" /> Add Card</Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>{cardDialog.item ? 'Edit Card' : 'Add Card'}</DialogTitle>
+                                        </DialogHeader>
+                                        <CardForm card={cardDialog.item} onFinished={() => setCardDialog({ isOpen: false })} />
+                                    </DialogContent>
+                                </Dialog>
                             </div>
                         </CardHeader>
                         <CardContent>
@@ -99,7 +161,10 @@ export default function SettingsPage() {
                                             <TableCell className="text-right">
                                                  <DropdownMenu>
                                                     <DropdownMenuTrigger asChild><Button size="icon" variant="ghost"><MoreHorizontal className="h-4 w-4" /></Button></DropdownMenuTrigger>
-                                                    <DropdownMenuContent><DropdownMenuItem>Edit</DropdownMenuItem><DropdownMenuItem>Delete</DropdownMenuItem></DropdownMenuContent>
+                                                    <DropdownMenuContent>
+                                                        <DropdownMenuItem onSelect={() => setCardDialog({ isOpen: true, item: card })}>Edit</DropdownMenuItem>
+                                                        <DeleteDialog itemType="card" itemId={card.id} itemName={card.name} />
+                                                    </DropdownMenuContent>
                                                 </DropdownMenu>
                                             </TableCell>
                                         </TableRow>
