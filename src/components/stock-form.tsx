@@ -38,9 +38,9 @@ export function StockForm({ stock, onFinished }: StockFormProps) {
     defaultValues: {
       name: stock?.name || '',
       ticker: stock?.ticker || '',
-      shares: stock?.shares || undefined,
-      purchasePrice: stock?.purchasePrice || undefined,
-      currentPrice: stock?.currentPrice || undefined,
+      shares: stock?.shares || '',
+      purchasePrice: stock?.purchasePrice || '',
+      currentPrice: stock?.currentPrice || '',
       dividends: stock?.dividends || 0,
     },
   });

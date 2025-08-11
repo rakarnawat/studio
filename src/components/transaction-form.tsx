@@ -53,7 +53,7 @@ export function TransactionForm({ type, transaction, categories, cards, onFinish
     resolver: zodResolver(formSchema),
     defaultValues: {
       description: transaction?.description || '',
-      amount: transaction?.amount || undefined,
+      amount: transaction?.amount || '',
       categoryId: transaction?.category.id || '',
       date: transaction?.date ? new Date(transaction.date) : new Date(),
       cardId: transaction?.card?.id || '',
