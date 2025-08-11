@@ -69,13 +69,18 @@ const TransactionFormSchema = z.object({
   type: z.enum(['income', 'expense']),
   cardId: z.string().optional(),
   place: z.string().optional(),
+  splitWith: z.array(z.string()).optional(),
 });
 
 const CreateTransaction = TransactionFormSchema.omit({ id: true });
 
 export async function createTransaction(formData: FormData) {
-  const validatedFields = CreateTransaction.safeParse(Object.fromEntries(formData.entries()));
-
+  const rawFormData = {
+      ...Object.fromEntries(formData.entries()),
+      splitWith: formData.getAll('splitWith'),
+  };
+  const validatedFields = CreateTransaction.safeParse(rawFormData);
+  
   if (!validatedFields.success) {
     return {
       errors: validatedFields.error.flatten().fieldErrors,
@@ -83,10 +88,11 @@ export async function createTransaction(formData: FormData) {
     };
   }
 
-  const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
+  const { amount, description, categoryId, date, type, cardId, place, splitWith: splitWithIds } = validatedFields.data;
   const data = await readDb();
   const category = data.categories.find(c => c.id === categoryId);
   const card = data.cards.find(c => c.id === cardId);
+  const friendsToSplit = data.friends.filter(f => splitWithIds?.includes(f.id));
   
   if (!category) {
     return { message: 'Invalid category.' };
@@ -101,6 +107,7 @@ export async function createTransaction(formData: FormData) {
     type,
     card,
     place,
+    splitWith: friendsToSplit,
   });
 
   await writeDb(data);
@@ -110,7 +117,11 @@ export async function createTransaction(formData: FormData) {
 }
 
 export async function updateTransaction(id: string, formData: FormData) {
-    const validatedFields = TransactionFormSchema.safeParse(Object.fromEntries(formData.entries()));
+    const rawFormData = {
+      ...Object.fromEntries(formData.entries()),
+      splitWith: formData.getAll('splitWith'),
+    };
+    const validatedFields = TransactionFormSchema.safeParse(rawFormData);
 
     if (!validatedFields.success) {
         return {
@@ -119,10 +130,11 @@ export async function updateTransaction(id: string, formData: FormData) {
         };
     }
 
-    const { amount, description, categoryId, date, type, cardId, place } = validatedFields.data;
+    const { amount, description, categoryId, date, type, cardId, place, splitWith: splitWithIds } = validatedFields.data;
     const data = await readDb();
     const category = data.categories.find(c => c.id === categoryId);
     const card = data.cards.find(c => c.id === cardId);
+    const friendsToSplit = data.friends.filter(f => splitWithIds?.includes(f.id));
 
     if (!category) {
         return { message: 'Invalid category.' };
@@ -142,6 +154,7 @@ export async function updateTransaction(id: string, formData: FormData) {
         type,
         card: cardId === 'no-card' ? undefined : card,
         place,
+        splitWith: friendsToSplit,
     };
     
     await writeDb(data);

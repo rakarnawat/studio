@@ -16,6 +16,8 @@ async function getInitialData(): Promise<AppData> {
         { id: 'cat-5', name: 'Freelance', type: 'income' as 'income' },
         { id: 'cat-6', name: 'Transport', type: 'expense' as 'expense' },
         { id: 'cat-7', name: 'Entertainment', type: 'expense' as 'expense' },
+        { id: 'cat-8', name: 'Rent', type: 'expense' as 'expense' },
+        { id: 'cat-9', name: 'Internet', type: 'expense' as 'expense' },
     ];
     
     const cards = [
@@ -68,6 +70,12 @@ async function getInitialData(): Promise<AppData> {
         { id: 'stock-3', ticker: 'MSFT', name: 'Microsoft Corp.', shares: 15, purchasePrice: 300, currentPrice: 450, dividends: 45 },
         { id: 'stock-4', ticker: 'TSLA', name: 'Tesla, Inc.', shares: 8, purchasePrice: 250, currentPrice: 180, dividends: 0 },
     ];
+
+    const recurringBills = [
+        { id: 'rb-1', description: 'Apartment Rent', amount: 1800, category: categories[7], frequency: 'monthly' as 'monthly', nextDueDate: '2024-08-01' },
+        { id: 'rb-2', description: 'Internet Service', amount: 60, category: categories[8], frequency: 'monthly' as 'monthly', nextDueDate: '2024-07-25' },
+        { id: 'rb-3', description: 'Electricity', amount: 120, category: categories[3], frequency: 'monthly' as 'monthly', nextDueDate: '2024-07-28' },
+    ]
     
     return {
         user: {
@@ -78,7 +86,8 @@ async function getInitialData(): Promise<AppData> {
         cards,
         categories,
         transactions,
-        stocks
+        stocks,
+        recurringBills
     }
 }
 

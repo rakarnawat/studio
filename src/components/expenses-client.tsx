@@ -16,14 +16,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { db } from '@/lib/data';
 import {
   MoreHorizontal,
-  PlusCircle,
   TrendingUp,
   TrendingDown,
   DollarSign,
   ArrowUpDown,
+  Users,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -42,15 +41,12 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog';
 import { TransactionForm } from '@/components/transaction-form';
 import { DeleteTransactionDialog } from '@/components/delete-transaction-dialog';
-import type { Transaction, Category, Card as CardType } from '@/lib/types';
+import type { Transaction, Category, Card as CardType, Friend } from '@/lib/types';
 import {
   ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
   ChartConfig,
 } from '@/components/ui/chart';
 import {
@@ -64,6 +60,7 @@ import {
   Bar,
 } from 'recharts';
 import { Button } from './ui/button';
+import { ChartTooltipContent } from './ui/chart';
 
 const timeZone = 'UTC';
 
@@ -78,12 +75,14 @@ type ExpensesClientProps = {
   transactions: Transaction[];
   categories: Category[];
   cards: CardType[];
+  friends: Friend[];
 };
 
 export function ExpensesClient({
   transactions: expenseTransactions,
   categories,
   cards,
+  friends
 }: ExpensesClientProps) {
   const searchParams = useSearchParams();
   const query = searchParams.get('query') || '';
@@ -231,6 +230,23 @@ export function ExpensesClient({
       color: 'hsl(var(--destructive))',
     },
   } satisfies ChartConfig;
+
+  const expenseSplits = useMemo(() => {
+    const splits: { [friendId: string]: { name: string, totalOwed: number } } = {};
+    expenseTransactions.forEach(t => {
+        if (t.splitWith && t.splitWith.length > 0) {
+            const totalPeople = t.splitWith.length + 1;
+            const amountPerPerson = t.amount / totalPeople;
+            t.splitWith.forEach(friend => {
+                if (!splits[friend.id]) {
+                    splits[friend.id] = { name: friend.name, totalOwed: 0 };
+                }
+                splits[friend.id].totalOwed += amountPerPerson;
+            });
+        }
+    });
+    return Object.values(splits);
+  }, [expenseTransactions]);
 
   const renderChart = () => {
     if (activeChart === 'trend') {
@@ -406,6 +422,7 @@ export function ExpensesClient({
           </ChartContainer>
         </CardContent>
       </Card>
+      <div className="grid gap-4 md:grid-cols-2">
       <Card>
         <CardHeader>
           <CardTitle>Your Expenses</CardTitle>
@@ -431,6 +448,7 @@ export function ExpensesClient({
                 type="expense"
                 categories={categories}
                 cards={cards}
+                friends={friends}
                 onFinished={handleDialogFinished}
                 transaction={editingTransaction}
               />
@@ -457,11 +475,6 @@ export function ExpensesClient({
                     Date <ArrowUpDown className="ml-2 h-4 w-4" />
                   </Button>
                 </TableHead>
-                <TableHead>
-                  <Button variant="ghost" onClick={() => requestSort('card')}>
-                    Card <ArrowUpDown className="ml-2 h-4 w-4" />
-                  </Button>
-                </TableHead>
                 <TableHead className="text-right">
                   <Button variant="ghost" onClick={() => requestSort('amount')}>
                     Amount <ArrowUpDown className="ml-2 h-4 w-4" />
@@ -477,11 +490,7 @@ export function ExpensesClient({
                 <TableRow key={transaction.id}>
                   <TableCell className="font-medium">
                     {transaction.description}
-                    {transaction.place && (
-                      <div className="text-xs text-muted-foreground">
-                        {transaction.place}
-                      </div>
-                    )}
+                    {transaction.splitWith && transaction.splitWith.length > 0 && <Users className="h-4 w-4 ml-2 inline text-muted-foreground" />}
                   </TableCell>
                   <TableCell>
                     <Badge variant="outline">{transaction.category.name}</Badge>
@@ -492,7 +501,6 @@ export function ExpensesClient({
                       'PPP'
                     )}
                   </TableCell>
-                  <TableCell>{transaction.card?.name || 'N/A'}</TableCell>
                   <TableCell className="text-right font-medium text-red-500">
                     -$
                     {transaction.amount.toLocaleString(undefined, {
@@ -525,6 +533,38 @@ export function ExpensesClient({
           </Table>
         </CardContent>
       </Card>
+      <Card>
+        <CardHeader>
+            <CardTitle>Expense Splits</CardTitle>
+            <CardDescription>Amount owed to you by your friends.</CardDescription>
+        </CardHeader>
+        <CardContent>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Friend</TableHead>
+                        <TableHead className="text-right">Amount Owed</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {expenseSplits.map(split => (
+                        <TableRow key={split.name}>
+                            <TableCell className="font-medium">{split.name}</TableCell>
+                            <TableCell className="text-right font-medium text-green-500">
+                                ${split.totalOwed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                    {expenseSplits.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={2} className="text-center text-muted-foreground">No expense splits yet.</TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+      </div>
     </>
   );
 }

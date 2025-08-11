@@ -47,6 +47,15 @@ export type Transaction = {
   splitWith?: Friend[];
 };
 
+export type RecurringBill = {
+    id: string;
+    description: string;
+    amount: number;
+    category: Category;
+    frequency: 'monthly' | 'yearly';
+    nextDueDate: string;
+}
+
 export type AppData = {
     user: User;
     friends: Friend[];
@@ -54,4 +63,5 @@ export type AppData = {
     categories: Category[];
     transactions: Transaction[];
     stocks: Stock[];
+    recurringBills: RecurringBill[];
 }

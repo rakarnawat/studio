@@ -29,7 +29,7 @@ import {
   ChartConfig,
 } from "@/components/ui/chart";
 import { PieChart, Pie, Cell } from "recharts";
-import { format } from "date-fns";
+import { format, isFuture, parseISO } from "date-fns";
 import { toZonedTime } from "date-fns-tz";
 import { readDb } from "@/lib/db";
 import { DashboardClient } from "@/components/dashboard-client";
@@ -37,7 +37,7 @@ import { DashboardClient } from "@/components/dashboard-client";
 
 export default async function Dashboard() {
   const db = await readDb();
-  const { transactions } = db;
+  const { transactions, recurringBills } = db;
 
   const totalIncome = transactions
     .filter((t) => t.type === 'income')
@@ -78,13 +78,16 @@ export default async function Dashboard() {
     d.fill = chartConfig[d.name]?.color;
   })
 
-
   const timeZone = 'UTC';
   const recentTransactions = transactions.slice(0, 6).map(transaction => ({
       ...transaction,
       date: format(toZonedTime(new Date(transaction.date), timeZone), "PPP"),
       amountFormatted: `${transaction.type === 'income' ? '+' : '-'} $${transaction.amount.toLocaleString()}`
   }));
+
+  const nextBill = recurringBills
+    .filter(bill => isFuture(parseISO(bill.nextDueDate)))
+    .sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime())[0];
 
   return (
     <div className="flex flex-col gap-8">
@@ -132,10 +135,16 @@ export default async function Dashboard() {
             <CreditCard className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold font-headline">$120.00</div>
-            <p className="text-xs text-muted-foreground">
-              Electricity Bill due on July 25
-            </p>
+            {nextBill ? (
+              <>
+                <div className="text-2xl font-bold font-headline">${nextBill.amount.toFixed(2)}</div>
+                <p className="text-xs text-muted-foreground">
+                  {nextBill.description} due on {format(toZonedTime(new Date(nextBill.nextDueDate), timeZone), "MMM d")}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-muted-foreground">No upcoming bills.</p>
+            )}
           </CardContent>
         </Card>
       </div>
@@ -196,4 +205,3 @@ export default async function Dashboard() {
     </div>
   );
 }
-

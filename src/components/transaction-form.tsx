@@ -22,12 +22,16 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { CalendarIcon } from 'lucide-react';
+import { CalendarIcon, Check, ChevronsUpDown } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
-import { Card, Category, Transaction } from '@/lib/types';
+import { Card, Category, Transaction, Friend } from '@/lib/types';
 import { createTransaction, updateTransaction } from '@/lib/actions';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Badge } from './ui/badge';
+import React from 'react';
+
 
 const formSchema = z.object({
   description: z.string().min(2, {
@@ -38,6 +42,7 @@ const formSchema = z.object({
   date: z.date({ required_error: 'Please select a date.' }),
   cardId: z.string().optional(),
   place: z.string().optional(),
+  splitWith: z.array(z.string()).optional(),
 });
 
 type TransactionFormProps = {
@@ -45,10 +50,11 @@ type TransactionFormProps = {
   transaction?: Transaction;
   categories: Category[];
   cards: Card[];
+  friends?: Friend[];
   onFinished?: () => void;
 };
 
-export function TransactionForm({ type, transaction, categories, cards, onFinished }: TransactionFormProps) {
+export function TransactionForm({ type, transaction, categories, cards, friends = [], onFinished }: TransactionFormProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -58,6 +64,7 @@ export function TransactionForm({ type, transaction, categories, cards, onFinish
       date: transaction?.date ? new Date(transaction.date) : new Date(),
       cardId: transaction?.card?.id || '',
       place: transaction?.place || '',
+      splitWith: transaction?.splitWith?.map(f => f.id) || [],
     },
   });
 
@@ -72,6 +79,12 @@ export function TransactionForm({ type, transaction, categories, cards, onFinish
     formData.append('type', type);
     if (values.cardId) formData.append('cardId', values.cardId);
     if (values.place) formData.append('place', values.place);
+    if (values.splitWith) {
+        values.splitWith.forEach(friendId => {
+            formData.append('splitWith', friendId);
+        })
+    }
+
 
     if (transaction) {
       formData.append('id', transaction.id);
@@ -210,6 +223,22 @@ export function TransactionForm({ type, transaction, categories, cards, onFinish
                 </FormItem>
               )}
             />
+            <FormField
+                control={form.control}
+                name="splitWith"
+                render={({ field }) => (
+                    <FormItem>
+                        <FormLabel>Split with (Optional)</FormLabel>
+                         <MultiSelect
+                            options={friends.map(f => ({ value: f.id, label: f.name }))}
+                            selected={field.value || []}
+                            onChange={field.onChange}
+                            className="w-full"
+                        />
+                        <FormMessage />
+                    </FormItem>
+                )}
+            />
           </>
         )}
         <Button type="submit" className="w-full">
@@ -217,5 +246,81 @@ export function TransactionForm({ type, transaction, categories, cards, onFinish
         </Button>
       </form>
     </Form>
+  );
+}
+
+
+// A custom multi-select component for the form
+function MultiSelect({
+  options,
+  selected,
+  onChange,
+  className,
+}: {
+  options: { value: string; label: string }[];
+  selected: string[];
+  onChange: (selected: string[]) => void;
+  className?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  const handleSelect = (value: string) => {
+    const newSelected = selected.includes(value)
+      ? selected.filter((item) => item !== value)
+      : [...selected, value];
+    onChange(newSelected);
+  };
+
+  const selectedLabels = selected.map(
+    (value) => options.find((opt) => opt.value === value)?.label
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className={cn("w-full justify-between", className)}
+        >
+          <div className="flex gap-1 flex-wrap">
+            {selectedLabels.length > 0 ? (
+                selectedLabels.map(label => <Badge key={label} variant="secondary">{label}</Badge>)
+            ) : (
+              "Select friends..."
+            )}
+          </div>
+          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
+        <Command>
+          <CommandInput placeholder="Search friends..." />
+          <CommandList>
+            <CommandEmpty>No friends found.</CommandEmpty>
+            <CommandGroup>
+              {options.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  onSelect={() => {
+                    handleSelect(option.value);
+                    setOpen(true); // Keep popover open
+                  }}
+                >
+                  <Check
+                    className={cn(
+                      "mr-2 h-4 w-4",
+                      selected.includes(option.value) ? "opacity-100" : "opacity-0"
+                    )}
+                  />
+                  {option.label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
   );
 }

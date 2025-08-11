@@ -14,7 +14,7 @@ import {
 import { TransactionForm } from "@/components/transaction-form";
 
 export default async function ExpensesPage() {
-  const { transactions, categories, cards } = await getDbData();
+  const { transactions, categories, cards, friends } = await getDbData();
   const expenseTransactions = transactions.filter((t) => t.type === 'expense');
 
   return (
@@ -35,6 +35,7 @@ export default async function ExpensesPage() {
               type="expense"
               categories={categories.filter((c) => c.type === 'expense')}
               cards={cards}
+              friends={friends}
             />
           </DialogContent>
         </Dialog>
@@ -43,6 +44,7 @@ export default async function ExpensesPage() {
         transactions={expenseTransactions}
         categories={categories}
         cards={cards}
+        friends={friends}
       />
     </div>
   );
