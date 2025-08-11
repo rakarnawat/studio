@@ -6,9 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/data";
-import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, Landmark, ArrowUp, ArrowDown } from "lucide-react";
+import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, Landmark, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import type { Stock } from "@/lib/types";
 import { StockForm } from "@/components/stock-form";
@@ -16,12 +16,41 @@ import { DeleteDialog } from "@/components/delete-dialog";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
 
+type SortConfig = {
+    key: keyof Stock;
+    direction: 'ascending' | 'descending';
+} | null;
 
 export default function StocksPage() {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingStock, setEditingStock] = useState<Stock | undefined>(undefined);
+    const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'name', direction: 'ascending' });
 
     const { stocks } = db;
+
+    const sortedStocks = useMemo(() => {
+        let sortableItems = [...stocks];
+        if (sortConfig !== null) {
+            sortableItems.sort((a, b) => {
+                if (a[sortConfig.key] < b[sortConfig.key]) {
+                    return sortConfig.direction === 'ascending' ? -1 : 1;
+                }
+                if (a[sortConfig.key] > b[sortConfig.key]) {
+                    return sortConfig.direction === 'ascending' ? 1 : -1;
+                }
+                return 0;
+            });
+        }
+        return sortableItems;
+    }, [stocks, sortConfig]);
+
+    const requestSort = (key: keyof Stock) => {
+        let direction: 'ascending' | 'descending' = 'ascending';
+        if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+            direction = 'descending';
+        }
+        setSortConfig({ key, direction });
+    };
 
     const totalInvestment = stocks.reduce((acc, stock) => acc + stock.purchasePrice * stock.shares, 0);
     const currentValue = stocks.reduce((acc, stock) => acc + stock.currentPrice * stock.shares, 0);
@@ -118,8 +147,8 @@ export default function StocksPage() {
                     <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
                         <BarChart data={chartData} margin={{ left: -20, right: 20, top: 10, bottom: 0 }}>
                             <XAxis dataKey="name" tickLine={false} axisLine={false} tickMargin={8} />
-                             <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-                            <Tooltip cursor={false} content={<ChartTooltipContent />} />
+                             <YAxis tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => `$${value}`}/>
+                            <Tooltip cursor={false} content={<ChartTooltipContent formatter={(value) => `$${Number(value).toFixed(2)}`} />} />
                             <Bar dataKey="value" radius={8} />
                         </BarChart>
                     </ChartContainer>
@@ -134,21 +163,21 @@ export default function StocksPage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Stock</TableHead>
-                                <TableHead>Shares</TableHead>
-                                <TableHead>Purchase Price</TableHead>
-                                <TableHead>Current Price</TableHead>
-                                <TableHead>Daily Change</TableHead>
+                                <TableHead><Button variant="ghost" onClick={() => requestSort('name')}>Stock <ArrowUpDown className="ml-2 h-4 w-4" /></Button></TableHead>
+                                <TableHead><Button variant="ghost" onClick={() => requestSort('shares')}>Shares <ArrowUpDown className="ml-2 h-4 w-4" /></Button></TableHead>
+                                <TableHead><Button variant="ghost" onClick={() => requestSort('purchasePrice')}>Purchase Price <ArrowUpDown className="ml-2 h-4 w-4" /></Button></TableHead>
+                                <TableHead><Button variant="ghost" onClick={() => requestSort('currentPrice')}>Current Price <ArrowUpDown className="ml-2 h-4 w-4" /></Button></TableHead>
+                                <TableHead>% Change</TableHead>
                                 <TableHead className="text-right">Total Value</TableHead>
                                 <TableHead className="text-right">P/L</TableHead>
                                 <TableHead><span className="sr-only">Actions</span></TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {stocks.map((stock) => {
+                            {sortedStocks.map((stock) => {
                                 const totalValue = stock.shares * stock.currentPrice;
                                 const profitLoss = (stock.currentPrice - stock.purchasePrice) * stock.shares;
-                                const dailyChange = (Math.random() - 0.5) * 5; // Fake daily change
+                                const percentageChange = stock.purchasePrice > 0 ? ((stock.currentPrice - stock.purchasePrice) / stock.purchasePrice) * 100 : 0;
                                 return (
                                 <TableRow key={stock.id}>
                                     <TableCell className="font-medium">
@@ -158,10 +187,10 @@ export default function StocksPage() {
                                     <TableCell>{stock.shares}</TableCell>
                                     <TableCell>${stock.purchasePrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
                                     <TableCell>${stock.currentPrice.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>
-                                     <TableCell className={dailyChange >= 0 ? 'text-green-500' : 'text-red-500'}>
+                                     <TableCell className={percentageChange >= 0 ? 'text-green-500' : 'text-red-500'}>
                                         <div className="flex items-center">
-                                            {dailyChange >= 0 ? <ArrowUp className="h-4 w-4 mr-1" /> : <ArrowDown className="h-4 w-4 mr-1" />}
-                                            {dailyChange.toFixed(2)}%
+                                            {percentageChange >= 0 ? <ArrowUp className="h-4 w-4 mr-1" /> : <ArrowDown className="h-4 w-4 mr-1" />}
+                                            {percentageChange.toFixed(2)}%
                                         </div>
                                     </TableCell>
                                     <TableCell className="text-right font-medium">${totalValue.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</TableCell>

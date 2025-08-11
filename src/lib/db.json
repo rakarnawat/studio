@@ -81,6 +81,18 @@
   ],
   "transactions": [
     {
+      "id": "txn-1754884307191",
+      "amount": 11211,
+      "description": "asd",
+      "category": {
+        "id": "cat-2",
+        "name": "Salary",
+        "type": "income"
+      },
+      "date": "2025-08-10",
+      "type": "income"
+    },
+    {
       "id": "txn-1",
       "type": "income",
       "amount": 5000,
@@ -211,6 +223,15 @@
     }
   ],
   "stocks": [
+    {
+      "id": "stock-1754884333198",
+      "name": "Keyur",
+      "ticker": "GHK",
+      "shares": 122,
+      "purchasePrice": 1231,
+      "currentPrice": 12312,
+      "dividends": 0
+    },
     {
       "id": "stock-1",
       "ticker": "AAPL",

@@ -6,13 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { db } from "@/lib/data";
-import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, DollarSign } from "lucide-react";
+import { MoreHorizontal, PlusCircle, TrendingUp, TrendingDown, DollarSign, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format, subDays } from "date-fns";
 import { useSearchParams } from "next/navigation";
 import { toZonedTime } from "date-fns-tz";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { TransactionForm } from "@/components/transaction-form";
 import { DeleteTransactionDialog } from "@/components/delete-transaction-dialog";
@@ -22,11 +22,17 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts"
 
 const timeZone = 'UTC';
 
+type SortConfig = {
+    key: keyof Transaction | 'amount';
+    direction: 'ascending' | 'descending';
+} | null;
+
 export default function IncomePage() {
     const searchParams = useSearchParams();
     const query = searchParams.get('query') || '';
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>(undefined);
+    const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'date', direction: 'descending' });
 
     const { transactions, categories, cards } = db;
 
@@ -34,6 +40,41 @@ export default function IncomePage() {
         .filter(t => t.type === 'income')
         .filter(t => t.description.toLowerCase().includes(query.toLowerCase()) || 
                      t.category.name.toLowerCase().includes(query.toLowerCase()));
+
+    const sortedTransactions = useMemo(() => {
+        let sortableItems = [...incomeTransactions];
+        if (sortConfig !== null) {
+            sortableItems.sort((a, b) => {
+                let aValue: any;
+                let bValue: any;
+
+                if (sortConfig.key === 'category') {
+                    aValue = a.category.name;
+                    bValue = b.category.name;
+                } else {
+                    aValue = a[sortConfig.key as keyof Transaction];
+                    bValue = b[sortConfig.key as keyof Transaction];
+                }
+
+                if (aValue < bValue) {
+                    return sortConfig.direction === 'ascending' ? -1 : 1;
+                }
+                if (aValue > bValue) {
+                    return sortConfig.direction === 'ascending' ? 1 : -1;
+                }
+                return 0;
+            });
+        }
+        return sortableItems;
+    }, [incomeTransactions, sortConfig]);
+
+    const requestSort = (key: keyof Transaction | 'amount') => {
+        let direction: 'ascending' | 'descending' = 'ascending';
+        if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+            direction = 'descending';
+        }
+        setSortConfig({ key, direction });
+    };
 
     const openEditDialog = (transaction: Transaction) => {
         setEditingTransaction(transaction);
@@ -51,7 +92,7 @@ export default function IncomePage() {
     const incomePrevious30Days = incomeTransactions.filter(t => new Date(t.date) > previous30Days && new Date(t.date) < subDays(new Date(), 30)).reduce((acc, t) => acc + t.amount, 0);
     const trend = incomeLast30Days - incomePrevious30Days;
 
-    const chartData = incomeTransactions.slice().reverse().map(t => ({
+    const chartData = incomeTransactions.slice().sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).map(t => ({
         date: format(toZonedTime(new Date(t.date), timeZone), "MMM d"),
         income: t.amount
     }));
@@ -123,8 +164,8 @@ export default function IncomePage() {
                         <AreaChart data={chartData} margin={{ left: -20, right: 20, top: 10, bottom: 0 }}>
                             <CartesianGrid vertical={false} />
                             <XAxis dataKey="date" tickLine={false} axisLine={false} tickMargin={8} />
-                            <YAxis tickLine={false} axisLine={false} tickMargin={8} />
-                            <Tooltip content={<ChartTooltipContent />} />
+                            <YAxis tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => `$${value}`} />
+                            <Tooltip content={<ChartTooltipContent formatter={(value) => `$${Number(value).toFixed(2)}`} />} />
                             <Area dataKey="income" type="monotone" fill="var(--color-income)" fillOpacity={0.4} stroke="var(--color-income)" />
                         </AreaChart>
                     </ChartContainer>
@@ -139,17 +180,33 @@ export default function IncomePage() {
                     <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Description</TableHead>
-                                <TableHead>Category</TableHead>
-                                <TableHead>Date</TableHead>
-                                <TableHead className="text-right">Amount</TableHead>
+                                <TableHead>
+                                     <Button variant="ghost" onClick={() => requestSort('description')}>
+                                        Description <ArrowUpDown className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </TableHead>
+                                <TableHead>
+                                     <Button variant="ghost" onClick={() => requestSort('category')}>
+                                        Category <ArrowUpDown className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </TableHead>
+                                <TableHead>
+                                     <Button variant="ghost" onClick={() => requestSort('date')}>
+                                        Date <ArrowUpDown className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </TableHead>
+                                <TableHead className="text-right">
+                                    <Button variant="ghost" onClick={() => requestSort('amount')}>
+                                        Amount <ArrowUpDown className="ml-2 h-4 w-4" />
+                                    </Button>
+                                </TableHead>
                                 <TableHead>
                                     <span className="sr-only">Actions</span>
                                 </TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {incomeTransactions.map((transaction) => (
+                            {sortedTransactions.map((transaction) => (
                                 <TableRow key={transaction.id}>
                                     <TableCell className="font-medium">{transaction.description}</TableCell>
                                     <TableCell>
@@ -159,7 +216,7 @@ export default function IncomePage() {
                                         {format(toZonedTime(new Date(transaction.date), timeZone), "PPP")}
                                     </TableCell>
                                     <TableCell className="text-right font-medium text-green-500">
-                                        +${transaction.amount.toLocaleString()}
+                                        +${transaction.amount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}
                                     </TableCell>
                                     <TableCell>
                                         <DropdownMenu>
