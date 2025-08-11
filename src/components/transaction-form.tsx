@@ -265,11 +265,21 @@ function MultiSelect({
   const [open, setOpen] = React.useState(false);
 
   const handleSelect = (value: string) => {
-    const newSelected = selected.includes(value)
-      ? selected.filter((item) => item !== value)
-      : [...selected, value];
-    onChange(newSelected);
+    onChange(
+      selected.includes(value)
+        ? selected.filter((item) => item !== value)
+        : [...selected, value]
+    );
   };
+
+  const handleSelectAll = () => {
+    if (selected.length === options.length) {
+      onChange([]);
+    } else {
+      onChange(options.map(o => o.value));
+    }
+  };
+
 
   const selectedLabels = selected.map(
     (value) => options.find((opt) => opt.value === value)?.label
@@ -300,12 +310,20 @@ function MultiSelect({
           <CommandList>
             <CommandEmpty>No friends found.</CommandEmpty>
             <CommandGroup>
+                <CommandItem onSelect={handleSelectAll}>
+                    <Check
+                      className={cn(
+                        'mr-2 h-4 w-4',
+                        selected.length === options.length ? 'opacity-100' : 'opacity-0'
+                      )}
+                    />
+                    Select All
+                </CommandItem>
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
                   onSelect={() => {
                     handleSelect(option.value);
-                    setOpen(true); // Keep popover open
                   }}
                 >
                   <Check
