@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/chart";
 import { PieChart, Pie, Cell } from "recharts";
 import { format } from "date-fns";
-import { utcToZonedTime } from "date-fns-tz";
+import { toZonedTime } from "date-fns-tz";
 
 const totalIncome = transactions
   .filter((t) => t.type === 'income')
@@ -148,7 +148,7 @@ export default function Dashboard() {
                     <TableCell>
                       <div className="font-medium">{transaction.description}</div>
                       <div className="text-sm text-muted-foreground">
-                        {format(utcToZonedTime(new Date(transaction.date), timeZone), "PPP")}
+                        {format(toZonedTime(new Date(transaction.date), timeZone), "PPP")}
                       </div>
                     </TableCell>
                     <TableCell>

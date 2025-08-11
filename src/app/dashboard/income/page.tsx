@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { format } from "date-fns";
 import { useSearchParams } from "next/navigation";
-import { utcToZonedTime } from "date-fns-tz";
+import { toZonedTime } from "date-fns-tz";
 
 const timeZone = 'UTC';
 
@@ -58,7 +58,7 @@ export default function IncomePage() {
                                         <Badge variant="outline">{transaction.category.name}</Badge>
                                     </TableCell>
                                     <TableCell>
-                                        {format(utcToZonedTime(new Date(transaction.date), timeZone), "PPP")}
+                                        {format(toZonedTime(new Date(transaction.date), timeZone), "PPP")}
                                     </TableCell>
                                     <TableCell className="text-right font-medium text-green-500">
                                         +${transaction.amount.toLocaleString()}
