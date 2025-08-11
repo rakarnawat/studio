@@ -6,17 +6,21 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { MoreHorizontal, TrendingUp, TrendingDown, DollarSign, ArrowUpDown } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { format, subDays } from "date-fns";
+import { format, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear, subMonths } from "date-fns";
 import { useSearchParams } from "next/navigation";
 import { toZonedTime } from "date-fns-tz";
 import { useState, useMemo } from "react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { TransactionForm } from "@/components/transaction-form";
 import { DeleteTransactionDialog } from "@/components/delete-transaction-dialog";
 import type { Transaction, Category, Card as CardType } from "@/lib/types";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
 import { Button } from "./ui/button";
+import { DateRange } from "react-day-picker";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
+import { Calendar } from "./ui/calendar";
 
 const timeZone = 'UTC';
 
@@ -37,10 +41,39 @@ export function IncomeClient({ transactions: incomeTransactions, categories, car
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingTransaction, setEditingTransaction] = useState<Transaction | undefined>(undefined);
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'date', direction: 'descending' });
+    const [filterType, setFilterType] = useState('all');
+    const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
 
-    const filteredTransactions = incomeTransactions
-        .filter(t => t.description.toLowerCase().includes(query.toLowerCase()) || 
-                     t.category.name.toLowerCase().includes(query.toLowerCase()));
+    const filteredTransactions = useMemo(() => {
+        let transactions = incomeTransactions.filter(
+            (t) =>
+            t.description.toLowerCase().includes(query.toLowerCase()) ||
+            t.category.name.toLowerCase().includes(query.toLowerCase())
+        );
+
+        const now = new Date();
+        if (filterType === 'month') {
+            const start = startOfMonth(now);
+            const end = endOfMonth(now);
+            transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+        } else if (filterType === 'last_month') {
+            const lastMonth = subMonths(now, 1);
+            const start = startOfMonth(lastMonth);
+            const end = endOfMonth(lastMonth);
+            transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+        } else if (filterType === 'year') {
+            const start = startOfYear(now);
+            const end = endOfYear(now);
+            transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+        } else if (filterType === 'range' && dateRange?.from) {
+            transactions = transactions.filter(t => {
+                const date = new Date(t.date);
+                return date >= dateRange.from! && date <= (dateRange.to || dateRange.from!);
+            });
+        }
+        return transactions;
+    }, [incomeTransactions, query, filterType, dateRange]);
+
 
     const sortedTransactions = useMemo(() => {
         let sortableItems = [...filteredTransactions];
@@ -87,13 +120,13 @@ export function IncomeClient({ transactions: incomeTransactions, categories, car
         setEditingTransaction(undefined);
     }
 
-    const totalIncome = incomeTransactions.reduce((acc, t) => acc + t.amount, 0);
+    const totalIncome = filteredTransactions.reduce((acc, t) => acc + t.amount, 0);
     const incomeLast30Days = incomeTransactions.filter(t => new Date(t.date) > subDays(new Date(), 30)).reduce((acc, t) => acc + t.amount, 0);
     const previous30Days = subDays(new Date(), 60);
     const incomePrevious30Days = incomeTransactions.filter(t => new Date(t.date) > previous30Days && new Date(t.date) < subDays(new Date(), 30)).reduce((acc, t) => acc + t.amount, 0);
     const trend = incomeLast30Days - incomePrevious30Days;
 
-    const chartData = incomeTransactions.slice().sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).map(t => ({
+    const chartData = filteredTransactions.slice().sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime()).map(t => ({
         date: format(toZonedTime(new Date(t.date), timeZone), "MMM d"),
         income: t.amount
     }));
@@ -123,7 +156,7 @@ export function IncomeClient({ transactions: incomeTransactions, categories, car
                     </CardHeader>
                     <CardContent>
                         <div className="text-2xl font-bold font-headline">${totalIncome.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div>
-                        <p className="text-xs text-muted-foreground">All-time earnings</p>
+                        <p className="text-xs text-muted-foreground">For the selected period</p>
                     </CardContent>
                 </Card>
                 <Card>
@@ -166,8 +199,59 @@ export function IncomeClient({ transactions: incomeTransactions, categories, car
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Your Income</CardTitle>
-                    <CardDescription>Here is a list of your recent income sources.</CardDescription>
+                    <div className="flex items-center justify-between">
+                        <div>
+                            <CardTitle>Your Income</CardTitle>
+                            <CardDescription>Here is a list of your recent income sources.</CardDescription>
+                        </div>
+                         <div className="flex items-center gap-2">
+                            <Select value={filterType} onValueChange={setFilterType}>
+                                <SelectTrigger className="w-[180px]">
+                                    <SelectValue placeholder="Filter by date" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    <SelectItem value="all">All Time</SelectItem>
+                                    <SelectItem value="month">This Month</SelectItem>
+                                    <SelectItem value="last_month">Last Month</SelectItem>
+                                    <SelectItem value="year">This Year</SelectItem>
+                                    <SelectItem value="range">Date Range</SelectItem>
+                                </SelectContent>
+                            </Select>
+                            {filterType === 'range' && (
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className="w-[300px] justify-start text-left font-normal"
+                                >
+                                    {dateRange?.from ? (
+                                    dateRange.to ? (
+                                        <>
+                                        {format(dateRange.from, "LLL dd, y")} -{" "}
+                                        {format(dateRange.to, "LLL dd, y")}
+                                        </>
+                                    ) : (
+                                        format(dateRange.from, "LLL dd, y")
+                                    )
+                                    ) : (
+                                    <span>Pick a date range</span>
+                                    )}
+                                </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                <Calendar
+                                    initialFocus
+                                    mode="range"
+                                    defaultMonth={dateRange?.from}
+                                    selected={dateRange}
+                                    onSelect={setDateRange}
+                                    numberOfMonths={2}
+                                />
+                                </PopoverContent>
+                            </Popover>
+                            )}
+                        </div>
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table>

@@ -93,6 +93,7 @@ export function TransactionForm({ type, transaction, categories, cards, friends 
       await createTransaction(formData);
     }
     onFinished?.();
+    form.reset();
   }
 
   return (
@@ -293,6 +294,7 @@ function MultiSelect({
           role="combobox"
           aria-expanded={open}
           className={cn("w-full justify-between", className)}
+          onClick={() => setOpen(!open)}
         >
           <div className="flex gap-1 flex-wrap">
             {selectedLabels.length > 0 ? (

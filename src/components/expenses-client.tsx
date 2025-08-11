@@ -23,6 +23,7 @@ import {
   DollarSign,
   ArrowUpDown,
   Users,
+  Info,
 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -32,7 +33,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { format, subDays } from 'date-fns';
+import { format, subDays, startOfMonth, endOfMonth, startOfYear, endOfYear, subMonths } from 'date-fns';
 import { useSearchParams } from 'next/navigation';
 import { toZonedTime } from 'date-fns-tz';
 import { useState, useMemo } from 'react';
@@ -61,6 +62,11 @@ import {
 } from 'recharts';
 import { Button } from './ui/button';
 import { ChartTooltipContent } from './ui/chart';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Calendar } from './ui/calendar';
+import { DateRange } from 'react-day-picker';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+
 
 const timeZone = 'UTC';
 
@@ -95,13 +101,44 @@ export function ExpensesClient({
     direction: 'descending',
   });
   const [activeChart, setActiveChart] = useState<ChartType>('trend');
+  const [splitDetailsFriend, setSplitDetailsFriend] = useState<Friend | null>(null);
 
-  const filteredTransactions = expenseTransactions.filter(
-    (t) =>
-      t.description.toLowerCase().includes(query.toLowerCase()) ||
-      t.category.name.toLowerCase().includes(query.toLowerCase()) ||
-      (t.place && t.place.toLowerCase().includes(query.toLowerCase()))
-  );
+  const [filterType, setFilterType] = useState('all');
+  const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+
+  const filteredTransactions = useMemo(() => {
+    let transactions = expenseTransactions.filter(
+        (t) =>
+        t.description.toLowerCase().includes(query.toLowerCase()) ||
+        t.category.name.toLowerCase().includes(query.toLowerCase()) ||
+        (t.place && t.place.toLowerCase().includes(query.toLowerCase()))
+    );
+
+    const now = new Date();
+    if (filterType === 'month') {
+        const start = startOfMonth(now);
+        const end = endOfMonth(now);
+        transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+    } else if (filterType === 'last_month') {
+        const lastMonth = subMonths(now, 1);
+        const start = startOfMonth(lastMonth);
+        const end = endOfMonth(lastMonth);
+        transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+    } else if (filterType === 'year') {
+        const start = startOfYear(now);
+        const end = endOfYear(now);
+        transactions = transactions.filter(t => new Date(t.date) >= start && new Date(t.date) <= end);
+    } else if (filterType === 'range' && dateRange?.from) {
+        transactions = transactions.filter(t => {
+            const date = new Date(t.date);
+            return date >= dateRange.from! && date <= (dateRange.to || dateRange.from!);
+        });
+    }
+
+    return transactions;
+
+  }, [expenseTransactions, query, filterType, dateRange])
+
 
   const sortedTransactions = useMemo(() => {
     let sortableItems = [...filteredTransactions];
@@ -157,7 +194,7 @@ export function ExpensesClient({
     setEditingTransaction(undefined);
   };
 
-  const totalExpenses = expenseTransactions.reduce((acc, t) => acc + t.amount, 0);
+  const totalExpenses = filteredTransactions.reduce((acc, t) => acc + t.amount, 0);
   const expensesLast30Days = expenseTransactions
     .filter((t) => new Date(t.date) > subDays(new Date(), 30))
     .reduce((acc, t) => acc + t.amount, 0);
@@ -174,7 +211,7 @@ export function ExpensesClient({
   const getChartData = () => {
     switch (activeChart) {
       case 'trend':
-        return expenseTransactions
+        return filteredTransactions
           .slice()
           .sort(
             (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime()
@@ -184,7 +221,7 @@ export function ExpensesClient({
             value: t.amount,
           }));
       case 'category':
-        const byCategory = expenseTransactions.reduce(
+        const byCategory = filteredTransactions.reduce(
           (acc, t) => {
             acc[t.category.name] = (acc[t.category.name] || 0) + t.amount;
             return acc;
@@ -196,7 +233,7 @@ export function ExpensesClient({
           value,
         }));
       case 'description':
-        const byDescription = expenseTransactions.reduce(
+        const byDescription = filteredTransactions.reduce(
           (acc, t) => {
             acc[t.description] = (acc[t.description] || 0) + t.amount;
             return acc;
@@ -208,7 +245,7 @@ export function ExpensesClient({
           value,
         }));
       case 'card':
-        const byCard = expenseTransactions.reduce(
+        const byCard = filteredTransactions.reduce(
           (acc, t) => {
             const cardName = t.card?.name || 'N/A';
             acc[cardName] = (acc[cardName] || 0) + t.amount;
@@ -232,21 +269,25 @@ export function ExpensesClient({
   } satisfies ChartConfig;
 
   const expenseSplits = useMemo(() => {
-    const splits: { [friendId: string]: { name: string, totalOwed: number } } = {};
-    expenseTransactions.forEach(t => {
+    const splits: { [friendId: string]: { friend: Friend, totalOwed: number, transactions: Transaction[] } } = {};
+    filteredTransactions.forEach(t => {
         if (t.splitWith && t.splitWith.length > 0) {
             const totalPeople = t.splitWith.length + 1;
             const amountPerPerson = t.amount / totalPeople;
             t.splitWith.forEach(friend => {
                 if (!splits[friend.id]) {
-                    splits[friend.id] = { name: friend.name, totalOwed: 0 };
+                    splits[friend.id] = { friend: friend, totalOwed: 0, transactions: [] };
                 }
                 splits[friend.id].totalOwed += amountPerPerson;
+                splits[friend.id].transactions.push(t);
             });
         }
     });
     return Object.values(splits);
-  }, [expenseTransactions]);
+  }, [filteredTransactions]);
+  
+  const friendSplitDetails = splitDetailsFriend ? expenseSplits.find(s => s.friend.id === splitDetailsFriend.id) : null;
+
 
   const renderChart = () => {
     if (activeChart === 'trend') {
@@ -327,7 +368,7 @@ export function ExpensesClient({
                 maximumFractionDigits: 2,
               })}
             </div>
-            <p className="text-xs text-muted-foreground">All-time spending</p>
+            <p className="text-xs text-muted-foreground">For the selected period</p>
           </CardContent>
         </Card>
         <Card>
@@ -422,13 +463,64 @@ export function ExpensesClient({
           </ChartContainer>
         </CardContent>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="flex flex-col gap-4">
       <Card>
         <CardHeader>
-          <CardTitle>Your Expenses</CardTitle>
-          <CardDescription>
-            Here is a list of your recent expenses.
-          </CardDescription>
+          <div className="flex items-center justify-between">
+            <div>
+                <CardTitle>Your Expenses</CardTitle>
+                <CardDescription>
+                    Here is a list of your recent expenses.
+                </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+                <Select value={filterType} onValueChange={setFilterType}>
+                    <SelectTrigger className="w-[180px]">
+                        <SelectValue placeholder="Filter by date" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="all">All Time</SelectItem>
+                        <SelectItem value="month">This Month</SelectItem>
+                        <SelectItem value="last_month">Last Month</SelectItem>
+                        <SelectItem value="year">This Year</SelectItem>
+                        <SelectItem value="range">Date Range</SelectItem>
+                    </SelectContent>
+                </Select>
+                {filterType === 'range' && (
+                <Popover>
+                    <PopoverTrigger asChild>
+                    <Button
+                        variant={"outline"}
+                        className="w-[300px] justify-start text-left font-normal"
+                    >
+                        {dateRange?.from ? (
+                        dateRange.to ? (
+                            <>
+                            {format(dateRange.from, "LLL dd, y")} -{" "}
+                            {format(dateRange.to, "LLL dd, y")}
+                            </>
+                        ) : (
+                            format(dateRange.from, "LLL dd, y")
+                        )
+                        ) : (
+                        <span>Pick a date range</span>
+                        )}
+                    </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                    <Calendar
+                        initialFocus
+                        mode="range"
+                        defaultMonth={dateRange?.from}
+                        selected={dateRange}
+                        onSelect={setDateRange}
+                        numberOfMonths={2}
+                    />
+                    </PopoverContent>
+                </Popover>
+                )}
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <Dialog
@@ -539,25 +631,61 @@ export function ExpensesClient({
             <CardDescription>Amount owed to you by your friends.</CardDescription>
         </CardHeader>
         <CardContent>
+            <Dialog open={!!splitDetailsFriend} onOpenChange={(open) => !open && setSplitDetailsFriend(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Split Details for {splitDetailsFriend?.name}</DialogTitle>
+                    </DialogHeader>
+                    {friendSplitDetails && (
+                         <Table>
+                            <TableHeader>
+                                <TableRow>
+                                    <TableHead>Description</TableHead>
+                                    <TableHead>Date</TableHead>
+                                    <TableHead className="text-right">Amount Owed</TableHead>
+                                </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                                {friendSplitDetails.transactions.map(t => {
+                                    const amountPerPerson = t.amount / ((t.splitWith?.length || 0) + 1);
+                                    return (
+                                        <TableRow key={t.id}>
+                                            <TableCell>{t.description}</TableCell>
+                                            <TableCell>{format(toZonedTime(new Date(t.date), timeZone), 'PPP')}</TableCell>
+                                            <TableCell className="text-right">${amountPerPerson.toFixed(2)}</TableCell>
+                                        </TableRow>
+                                    )
+                                })}
+                            </TableBody>
+                         </Table>
+                    )}
+                </DialogContent>
+            </Dialog>
             <Table>
                 <TableHeader>
                     <TableRow>
                         <TableHead>Friend</TableHead>
                         <TableHead className="text-right">Amount Owed</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {expenseSplits.map(split => (
-                        <TableRow key={split.name}>
-                            <TableCell className="font-medium">{split.name}</TableCell>
+                        <TableRow key={split.friend.id}>
+                            <TableCell className="font-medium">{split.friend.name}</TableCell>
                             <TableCell className="text-right font-medium text-green-500">
                                 ${split.totalOwed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2})}
+                            </TableCell>
+                            <TableCell className="text-right">
+                                <Button variant="ghost" size="icon" onClick={() => setSplitDetailsFriend(split.friend)}>
+                                    <Info className="h-4 w-4" />
+                                </Button>
                             </TableCell>
                         </TableRow>
                     ))}
                     {expenseSplits.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={2} className="text-center text-muted-foreground">No expense splits yet.</TableCell>
+                            <TableCell colSpan={3} className="text-center text-muted-foreground">No expense splits yet.</TableCell>
                         </TableRow>
                     )}
                 </TableBody>

@@ -1,4 +1,3 @@
-
 {
   "user": {
     "id": "user-1",
@@ -91,6 +90,188 @@
     }
   ],
   "transactions": [
+    {
+      "id": "txn-1754886980214",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-1",
+        "name": "Groceries",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-3",
+          "name": "Maria Garcia",
+          "email": "maria.g@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886979105",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-1",
+        "name": "Groceries",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-3",
+          "name": "Maria Garcia",
+          "email": "maria.g@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886978646",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-1",
+        "name": "Groceries",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-3",
+          "name": "Maria Garcia",
+          "email": "maria.g@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886932056",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886930881",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886930383",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        }
+      ]
+    },
+    {
+      "id": "txn-1754886925385",
+      "amount": 100,
+      "description": "asd",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-10",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "asd",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        }
+      ]
+    },
     {
       "id": "txn-1",
       "type": "income",
