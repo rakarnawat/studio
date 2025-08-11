@@ -91,6 +91,32 @@
   ],
   "transactions": [
     {
+      "id": "txn-1754887481536",
+      "amount": 100,
+      "description": "asd1",
+      "category": {
+        "id": "cat-6",
+        "name": "Transport",
+        "type": "expense"
+      },
+      "date": "2025-08-09",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "Whole Foods",
+      "splitWith": [
+        {
+          "id": "friend-1",
+          "name": "Jane Smith",
+          "email": "jane.s@example.com"
+        }
+      ]
+    },
+    {
       "id": "txn-1754886980214",
       "amount": 100,
       "description": "asd",

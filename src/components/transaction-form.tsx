@@ -324,9 +324,15 @@ function MultiSelect({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  onSelect={() => {
-                    handleSelect(option.value);
+                  onSelect={(currentValue) => {
+                    // We look up the option by the value that cmdk returns
+                    // because the label is what's displayed to the user.
+                    const opt = options.find(o => o.label.toLowerCase() === currentValue);
+                    if (opt) {
+                       handleSelect(opt.value);
+                    }
                   }}
+                  value={option.label}
                 >
                   <Check
                     className={cn(
