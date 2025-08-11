@@ -66,9 +66,11 @@ import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Calendar } from './ui/calendar';
 import { DateRange } from 'react-day-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { DataTablePagination } from './data-table-pagination';
 
 
 const timeZone = 'UTC';
+const ITEMS_PER_PAGE = 10;
 
 type SortConfig = {
   key: keyof Transaction | 'amount' | 'category' | 'card';
@@ -105,6 +107,7 @@ export function ExpensesClient({
 
   const [filterType, setFilterType] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange | undefined>(undefined);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const filteredTransactions = useMemo(() => {
     let transactions = expenseTransactions.filter(
@@ -169,6 +172,13 @@ export function ExpensesClient({
     }
     return sortableItems;
   }, [filteredTransactions, sortConfig]);
+  
+  const paginatedTransactions = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return sortedTransactions.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [sortedTransactions, currentPage]);
+
+  const totalPages = Math.ceil(sortedTransactions.length / ITEMS_PER_PAGE);
 
   const requestSort = (
     key: keyof Transaction | 'amount' | 'category' | 'card'
@@ -182,6 +192,7 @@ export function ExpensesClient({
       direction = 'descending';
     }
     setSortConfig({ key, direction });
+    setCurrentPage(1);
   };
 
   const openEditDialog = (transaction: Transaction) => {
@@ -474,7 +485,7 @@ export function ExpensesClient({
                 </CardDescription>
             </div>
             <div className="flex items-center gap-2">
-                <Select value={filterType} onValueChange={setFilterType}>
+                <Select value={filterType} onValueChange={(value) => {setFilterType(value); setCurrentPage(1);}}>
                     <SelectTrigger className="w-[180px]">
                         <SelectValue placeholder="Filter by date" />
                     </SelectTrigger>
@@ -513,7 +524,7 @@ export function ExpensesClient({
                         mode="range"
                         defaultMonth={dateRange?.from}
                         selected={dateRange}
-                        onSelect={setDateRange}
+                        onSelect={(range) => {setDateRange(range); setCurrentPage(1);}}
                         numberOfMonths={2}
                     />
                     </PopoverContent>
@@ -578,7 +589,7 @@ export function ExpensesClient({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {sortedTransactions.map((transaction) => (
+              {paginatedTransactions.map((transaction) => (
                 <TableRow key={transaction.id}>
                   <TableCell className="font-medium">
                     {transaction.description}
@@ -624,6 +635,7 @@ export function ExpensesClient({
             </TableBody>
           </Table>
         </CardContent>
+        <DataTablePagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
       </Card>
       <Card>
         <CardHeader>

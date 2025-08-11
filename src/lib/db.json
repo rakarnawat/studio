@@ -91,6 +91,46 @@
   ],
   "transactions": [
     {
+      "id": "txn-1754887838050",
+      "amount": 500,
+      "description": "new",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-11",
+      "type": "expense",
+      "card": {
+        "id": "card-1",
+        "name": "Chase Sapphire",
+        "last4": "1234",
+        "provider": "visa"
+      },
+      "place": "1Whole Foods",
+      "splitWith": []
+    },
+    {
+      "id": "txn-1754887773594",
+      "amount": 3,
+      "description": "new",
+      "category": {
+        "id": "cat-3",
+        "name": "Restaurants",
+        "type": "expense"
+      },
+      "date": "2025-08-11",
+      "type": "expense",
+      "card": {
+        "id": "card-2",
+        "name": "Amex Gold",
+        "last4": "5678",
+        "provider": "amex"
+      },
+      "place": "Whole Foods",
+      "splitWith": []
+    },
+    {
       "id": "txn-1754887481536",
       "amount": 100,
       "description": "asd1",

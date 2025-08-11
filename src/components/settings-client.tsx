@@ -8,13 +8,14 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { MoreHorizontal, PlusCircle, User, Tag, CreditCard } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import type { Friend, Category, Card as CardType } from "@/lib/types";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { FriendForm } from "@/components/friend-form";
 import { CategoryForm } from "@/components/category-form";
 import { CardForm } from "@/components/card-form";
 import { DeleteDialog } from "@/components/delete-dialog";
+import { DataTablePagination } from "./data-table-pagination";
 
 
 type DialogState<T> = {
@@ -28,10 +29,34 @@ type SettingsClientProps = {
     cards: CardType[];
 }
 
+const ITEMS_PER_PAGE = 10;
+
 export function SettingsClient({ friends, categories, cards }: SettingsClientProps) {
     const [friendDialog, setFriendDialog] = useState<DialogState<Friend>>({ isOpen: false });
     const [categoryDialog, setCategoryDialog] = useState<DialogState<Category>>({ isOpen: false });
     const [cardDialog, setCardDialog] = useState<DialogState<CardType>>({ isOpen: false });
+
+    const [friendsPage, setFriendsPage] = useState(1);
+    const [categoriesPage, setCategoriesPage] = useState(1);
+    const [cardsPage, setCardsPage] = useState(1);
+
+    const paginatedFriends = useMemo(() => {
+        const startIndex = (friendsPage - 1) * ITEMS_PER_PAGE;
+        return friends.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    }, [friends, friendsPage]);
+    const friendsTotalPages = Math.ceil(friends.length / ITEMS_PER_PAGE);
+
+    const paginatedCategories = useMemo(() => {
+        const startIndex = (categoriesPage - 1) * ITEMS_PER_PAGE;
+        return categories.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    }, [categories, categoriesPage]);
+    const categoriesTotalPages = Math.ceil(categories.length / ITEMS_PER_PAGE);
+    
+    const paginatedCards = useMemo(() => {
+        const startIndex = (cardsPage - 1) * ITEMS_PER_PAGE;
+        return cards.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    }, [cards, cardsPage]);
+    const cardsTotalPages = Math.ceil(cards.length / ITEMS_PER_PAGE);
 
     return (
         <Tabs defaultValue="friends">
@@ -65,7 +90,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                             <Table>
                             <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Email</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {friends.map(friend => (
+                                {paginatedFriends.map(friend => (
                                     <TableRow key={friend.id}>
                                         <TableCell className="font-medium">{friend.name}</TableCell>
                                         <TableCell>{friend.email}</TableCell>
@@ -83,6 +108,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                             </TableBody>
                         </Table>
                     </CardContent>
+                    <DataTablePagination currentPage={friendsPage} totalPages={friendsTotalPages} onPageChange={setFriendsPage} />
                 </Card>
             </TabsContent>
 
@@ -110,7 +136,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                         <Table>
                             <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Type</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {categories.map(cat => (
+                                {paginatedCategories.map(cat => (
                                     <TableRow key={cat.id}>
                                         <TableCell className="font-medium">{cat.name}</TableCell>
                                         <TableCell><Badge variant={cat.type === 'expense' ? 'destructive' : 'default'} className={cat.type === 'income' ? 'bg-green-700' : ''}>{cat.type}</Badge></TableCell>
@@ -128,6 +154,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                             </TableBody>
                         </Table>
                     </CardContent>
+                     <DataTablePagination currentPage={categoriesPage} totalPages={categoriesTotalPages} onPageChange={setCategoriesPage} />
                 </Card>
             </TabsContent>
 
@@ -155,7 +182,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                             <Table>
                             <TableHeader><TableRow><TableHead>Name</TableHead><TableHead>Provider</TableHead><TableHead>Last 4 Digits</TableHead><TableHead><span className="sr-only">Actions</span></TableHead></TableRow></TableHeader>
                             <TableBody>
-                                {cards.map(card => (
+                                {paginatedCards.map(card => (
                                     <TableRow key={card.id}>
                                         <TableCell className="font-medium">{card.name}</TableCell>
                                         <TableCell className="capitalize">{card.provider}</TableCell>
@@ -174,6 +201,7 @@ export function SettingsClient({ friends, categories, cards }: SettingsClientPro
                             </TableBody>
                         </Table>
                     </CardContent>
+                    <DataTablePagination currentPage={cardsPage} totalPages={cardsTotalPages} onPageChange={setCardsPage} />
                 </Card>
             </TabsContent>
         </Tabs>

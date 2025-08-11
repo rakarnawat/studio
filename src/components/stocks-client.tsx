@@ -13,6 +13,9 @@ import { StockForm } from "@/components/stock-form";
 import { DeleteDialog } from "@/components/delete-dialog";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, ChartConfig } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, Tooltip } from "recharts";
+import { DataTablePagination } from "./data-table-pagination";
+
+const ITEMS_PER_PAGE = 10;
 
 type SortConfig = {
     key: keyof Stock;
@@ -27,6 +30,7 @@ export function StocksClient({ stocks }: StocksClientProps) {
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingStock, setEditingStock] = useState<Stock | undefined>(undefined);
     const [sortConfig, setSortConfig] = useState<SortConfig>({ key: 'name', direction: 'ascending' });
+    const [currentPage, setCurrentPage] = useState(1);
 
     const sortedStocks = useMemo(() => {
         let sortableItems = [...stocks];
@@ -44,12 +48,20 @@ export function StocksClient({ stocks }: StocksClientProps) {
         return sortableItems;
     }, [stocks, sortConfig]);
 
+    const paginatedStocks = useMemo(() => {
+        const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+        return sortedStocks.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+    }, [sortedStocks, currentPage]);
+
+    const totalPages = Math.ceil(sortedStocks.length / ITEMS_PER_PAGE);
+
     const requestSort = (key: keyof Stock) => {
         let direction: 'ascending' | 'descending' = 'ascending';
         if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
             direction = 'descending';
         }
         setSortConfig({ key, direction });
+        setCurrentPage(1);
     };
 
     const totalInvestment = stocks.reduce((acc, stock) => acc + stock.purchasePrice * stock.shares, 0);
@@ -166,7 +178,7 @@ export function StocksClient({ stocks }: StocksClientProps) {
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {sortedStocks.map((stock) => {
+                            {paginatedStocks.map((stock) => {
                                 const totalValue = stock.shares * stock.currentPrice;
                                 const profitLoss = (stock.currentPrice - stock.purchasePrice) * stock.shares;
                                 const percentageChange = stock.purchasePrice > 0 ? ((stock.currentPrice - stock.purchasePrice) / stock.purchasePrice) * 100 : 0;
@@ -208,6 +220,7 @@ export function StocksClient({ stocks }: StocksClientProps) {
                         </TableBody>
                     </Table>
                 </CardContent>
+                <DataTablePagination currentPage={currentPage} totalPages={totalPages} onPageChange={setCurrentPage} />
             </Card>
         </>
     );

@@ -293,7 +293,7 @@ function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
-          className={cn("w-full justify-between", className)}
+          className={cn("w-full justify-between h-auto", className)}
           onClick={() => setOpen(!open)}
         >
           <div className="flex gap-1 flex-wrap">
@@ -312,7 +312,7 @@ function MultiSelect({
           <CommandList>
             <CommandEmpty>No friends found.</CommandEmpty>
             <CommandGroup>
-                <CommandItem onSelect={handleSelectAll}>
+                <CommandItem onSelect={handleSelectAll} className="cursor-pointer">
                     <Check
                       className={cn(
                         'mr-2 h-4 w-4',
@@ -324,15 +324,10 @@ function MultiSelect({
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
-                  onSelect={(currentValue) => {
-                    // We look up the option by the value that cmdk returns
-                    // because the label is what's displayed to the user.
-                    const opt = options.find(o => o.label.toLowerCase() === currentValue);
-                    if (opt) {
-                       handleSelect(opt.value);
-                    }
+                  onSelect={() => {
+                     handleSelect(option.value);
                   }}
-                  value={option.label}
+                  className="cursor-pointer"
                 >
                   <Check
                     className={cn(
