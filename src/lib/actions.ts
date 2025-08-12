@@ -9,7 +9,7 @@ import { redirect } from 'next/navigation';
 // ======== AUTH ========
 const LoginSchema = z.object({
   email: z.string().email(),
-  password: z.string().min(1),
+  password: z.string().min(1, { message: 'Password is required.'}),
 });
 
 export async function login(prevState: { message: string }, formData: FormData) {
@@ -18,9 +18,16 @@ export async function login(prevState: { message: string }, formData: FormData) 
   if (!validatedFields.success) {
     return { message: 'Invalid email or password.' };
   }
-  // In a real app, you'd validate against a database.
-  // For this prototype, we'll just redirect to the dashboard.
-  redirect('/dashboard');
+  
+  const { email, password } = validatedFields.data;
+  const db = await readDb();
+  const user = db.user;
+
+  if (user.email === email && user.password === password) {
+    redirect('/dashboard');
+  }
+
+  return { message: 'Invalid email or password.' };
 }
 
 // ======== USER ========

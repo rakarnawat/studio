@@ -80,6 +80,7 @@ async function getInitialData(): Promise<AppData> {
     return {
         user: {
             id: 'user-1', name: 'Alex Doe', email: 'alex.doe@example.com',
+            password: 'password123',
             avatarUrl: 'https://placehold.co/100x100.png',
         },
         friends,
